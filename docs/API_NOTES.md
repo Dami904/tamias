@@ -191,3 +191,20 @@ right after, which only touches the refusal path.
 - With compaction the gas stays flat from about the 200th payment (27-28.7M across 201-300), since the payment tree
   no longer grows. The op index still grows; at the 10,000-decision cap it is about 5 doublings deeper than at 300,
   which by the earlier ~1.4M per doubling suggests about 35M (estimated, not measured). The live scripts ask for 40M.
+
+## Reading from a browser (web explorer, Dec 3 2026)
+
+Measured against `https://rpc.onyx.testnets.gno.land:443` from `http://localhost:5173`:
+
+- **CORS:** the RPC answers any origin (`Access-Control-Allow-Origin: *`) and allows `POST` with
+  `Content-Type: application/json`, so the site reads the chain directly with no proxy.
+- **`abci_query vm/qrender`:** data is `"<realm>:<path>"`; the home page needs the trailing colon
+  (`"<realm>:"`), without it the reply is empty. Unknown paths answer with the realm's `# Not found` page, not an
+  error.
+- **Replies:** HTTP 200 with `result.response.ResponseBase.Data` (base64) on success, or
+  `ResponseBase.Error.value` when the realm or VM refuses (for example an undeclared name). The explorer retries only
+  network errors, timeouts and HTTP errors (3 attempts, linear backoff); a realm error is shown, never retried.
+- **`vm/qeval` output** is one value per line: `("PAID" string)`, `("g1…" .uverse.address)`, `(200000 int64)`.
+  Inputs to `Receipt` are checked against the realm's op-id rule and the address shape before they go into the
+  expression.
+- **`status`:** `result.sync_info.latest_block_height` (a string) gives the current block.

@@ -1,6 +1,7 @@
 packages:
   - seller
   - operator
+  - web
 allowBuilds:
   '@biomejs/biome': true
   esbuild: true

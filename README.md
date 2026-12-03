@@ -316,6 +316,22 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 The checks view, the agent page and history compaction (with its 10,000-decision cap) are in this repo's source and its
 tests; they are not yet on the deployed v3.
 
+### Web explorer (`web/`)
+
+A read-only site over the same realm: no wallet, nothing signed. It reads the realm's pages and `Receipt` straight from
+the Onyx RPC in the browser, so what it shows is chain state, not a copy.
+
+| Route | Shows |
+|---|---|
+| `#/` | Solvency (balance vs owed), totals, a donut of the latest decisions' outcomes, every job, a ticker and ledger of the latest decisions, the 12 checks in order |
+| `#/job/<id>` | Deposit and budget meters, rules, agents with their limits, payees, categories, latest decisions |
+| `#/job/<id>/pay/<seq>` | The verdict, and all 12 checks as a rail: passed, failed (with the limit and what was left) or never ran |
+| `#/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
+| `#/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
+
+The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it works on
+the deployed v3 too. A test reads `gno/p/policy/policy.gno` and fails if the site's list of checks drifts from it.
+
 ## Limitations
 
 - **Testnet only.** No mainnet deployment.
@@ -340,6 +356,7 @@ The full list, with what we would change: [docs/LIMITATIONS.md](docs/LIMITATIONS
 - **Agents:** Gemini API (`gemini-3.1-flash-lite` first, with fallbacks) for the operator; gnomcp 0.13.1 for MCP
   agents.
 - **Off-chain:** TypeScript (strict), Node 22+, pnpm 11 workspace, Vitest, Biome.
+- **Web:** React 19, Vite 5, TypeScript strict; Space Grotesk, Inter and JetBrains Mono from Google Fonts.
 - **CI:** GitHub Actions; Gno and Node jobs on every push and pull request.
 
 ## Project layout
@@ -350,6 +367,7 @@ gno/
   r/tamias/          the realm: state, pay, owner actions, reads, pages, tests, filetests
 seller/              Tavern Shop: 402 offers, claim tokens, receipt check
 operator/            AI agent: Gemini, typed tools, journal
+web/                 read-only explorer: live realm pages, check rail, receipt check
 skill/tamias/        Claude Code skill for paying through gnomcp
 scripts/
   test.sh            gno fmt, lint, checklist patterns, test
@@ -369,6 +387,9 @@ bash scripts/test.sh
 # TypeScript: Node 22+ and pnpm
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
+
+# The web explorer against the live v3 realm, at http://localhost:5173
+pnpm --filter @tamias/web dev
 
 # Tavern Shop against the live v3 realm (SHOP_ADDRESS must be a payee of your job)
 SHOP_ADDRESS=g1... pnpm --filter @tamias/seller dev
