@@ -545,6 +545,63 @@ func TestPayeeChangeVoidsHeld(cur realm, t *testing.T) {
 	solvent(t, id)
 }
 
+// A late approval is counted in the window at the time coins leave, so
+// approvals can never push more than WindowMax out within one window.
+func TestLateApprovalRespectsWindow(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "late", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+
+	// Approved inside its own window: the reservation becomes the spend,
+	// not a second entry.
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "quick", shop, 600, "")
+	expect(t, "quick held", s, r, Pending, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r = Approve(cross(cur), id, bot, "quick")
+	expect(t, "quick approve", s, r, Paid, "")
+	if n := len(getJob(id).Recent); n != 1 {
+		t.Fatalf("approval double-counted in the window: %d entries", n)
+	}
+
+	testing.SkipHeights(13) // 65 s: everything above aged out
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "held", shop, 600, "")
+	expect(t, "held", s, r, Pending, "")
+	testing.SkipHeights(13) // 65 s: the hold's own entry aged out
+	s, r = Pay(cross(cur), id, "live1", shop, 400, "")
+	expect(t, "live1", s, r, Paid, "")
+	s, r = Pay(cross(cur), id, "live2", shop, 500, "")
+	expect(t, "live2", s, r, Paid, "")
+
+	// 900 left the realm in this window; 600 more would make 1500.
+	before := balance(shop)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r = Approve(cross(cur), id, bot, "held")
+	expect(t, "late approve", s, r, Pending, policy.RateLimited)
+	if balance(shop) != before {
+		t.Fatal("approval over the window moved coins")
+	}
+	if st, _, _ := Receipt(id, bot, "held"); st != Pending {
+		t.Fatalf("state %s, want it still pending", st)
+	}
+
+	// Once the window has room, the same approval goes through and counts now.
+	testing.SkipHeights(13)
+	s, r = Approve(cross(cur), id, bot, "held")
+	expect(t, "approve later", s, r, Paid, "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "after", shop, 500, "")
+	expect(t, "approval counted at payout time", s, r, Denied, policy.RateLimited)
+	solvent(t, id)
+}
+
 // Changing the window length clears it, and releasing an aged-out
 // reservation never removes a different live spend.
 func TestWindowChangesAndAgedRelease(cur realm, t *testing.T) {
@@ -570,6 +627,166 @@ func TestWindowChangesAndAgedRelease(cur realm, t *testing.T) {
 	SetParams(cross(cur), id, 100_000, 0, 1_000, 120, 0, "above", 500)
 	if n := len(getJob(id).Recent); n != 0 {
 		t.Fatalf("window not cleared on length change: %d", n)
+	}
+	solvent(t, id)
+}
+
+// A deferred approval changes nothing; a later Reject or Close then
+// releases the reservation exactly once.
+func TestDeferredApprovalThenRejectOrClose(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "deferred", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "h1", shop, 600, "")
+	testing.SkipHeights(13)
+	Pay(cross(cur), id, "l1", shop, 400, "")
+	Pay(cross(cur), id, "l2", shop, 500, "")
+	if n := len(getJob(id).Recent); n != 2 {
+		t.Fatalf("setup: %d window entries", n)
+	}
+
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r := Approve(cross(cur), id, bot, "h1")
+	expect(t, "deferred", s, r, Pending, policy.RateLimited)
+	j := getJob(id)
+	if len(j.Recent) != 2 || j.Reserved != 600 || Remaining(id, bot) != 100_000-600-400-500 {
+		t.Fatalf("deferral changed state: %d entries, reserved %d, remaining %d",
+			len(j.Recent), j.Reserved, Remaining(id, bot))
+	}
+
+	Reject(cross(cur), id, bot, "h1")
+	if len(j.Recent) != 2 || j.Reserved != 0 || Remaining(id, bot) != 100_000-400-500 {
+		t.Fatalf("reject after deferral: %d entries, remaining %d", len(j.Recent), Remaining(id, bot))
+	}
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "fill", shop, 100, "")
+	expect(t, "room left", s, r, Paid, "")
+	s, r = Pay(cross(cur), id, "over", shop, 1, "")
+	expect(t, "window full", s, r, Denied, policy.RateLimited)
+
+	// Close after a deferral rejects the held payment and refunds the rest.
+	testing.SkipHeights(13)
+	Pay(cross(cur), id, "h2", shop, 600, "")
+	testing.SkipHeights(13)
+	Pay(cross(cur), id, "l3", shop, 500, "")
+	Pay(cross(cur), id, "l4", shop, 500, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r = Approve(cross(cur), id, bot, "h2")
+	expect(t, "h2 deferred", s, r, Pending, policy.RateLimited)
+	Close(cross(cur), id)
+	if j.Reserved != 0 {
+		t.Fatalf("close left %d reserved", j.Reserved)
+	}
+	if st, _, _ := Receipt(id, bot, "h2"); st != Rejected {
+		t.Fatalf("h2 %s", st)
+	}
+	solvent(t, id)
+}
+
+// The count limit applies to a late approval too.
+func TestLateApprovalCountLimit(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "count", 100_000, 0, 0, 60, 2, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "held", shop, 600, "")
+	testing.SkipHeights(13)
+	Pay(cross(cur), id, "a", shop, 100, "")
+	Pay(cross(cur), id, "b", shop, 100, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r := Approve(cross(cur), id, bot, "held")
+	expect(t, "count", s, r, Pending, policy.RateLimited)
+	solvent(t, id)
+}
+
+// Two holds with the same time and amount each move to approval time.
+func TestTwinHoldsApproved(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "twins", 100_000, 0, 2_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "x", shop, 600, "")
+	Pay(cross(cur), id, "y", shop, 600, "")
+	testing.SkipHeights(2)
+	now := time.Now().Unix()
+	testing.SetRealm(testing.NewUserRealm(owner))
+	s, r := Approve(cross(cur), id, bot, "x")
+	expect(t, "x", s, r, Paid, "")
+	s, r = Approve(cross(cur), id, bot, "y")
+	expect(t, "y", s, r, Paid, "")
+	rec := getJob(id).Recent
+	if len(rec) != 2 || rec[0].At != now || rec[1].At != now {
+		t.Fatalf("window entries %v, want two at %d", rec, now)
+	}
+	solvent(t, id)
+}
+
+// A rule change voids a held payment before the window is looked at.
+func TestStaleBeforeWindow(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "stale", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "h", shop, 600, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	SetParams(cross(cur), id, 100_000, 0, 1_000, 60, 0, "above", 400)
+	s, r := Approve(cross(cur), id, bot, "h")
+	expect(t, "stale", s, r, Rejected, StalePolicy)
+	if n := len(getJob(id).Recent); n != 0 {
+		t.Fatalf("stale hold left %d window entries", n)
+	}
+	solvent(t, id)
+}
+
+// After a window reset, releasing an older hold must not remove a new
+// spend that happens to share its time and amount.
+func TestResetWindowKeepsLookAlike(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "reset", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "old", shop, 600, "") // held, then the window is reset
+	testing.SetRealm(testing.NewUserRealm(owner))
+	SetParams(cross(cur), id, 100_000, 0, 1_000, 120, 0, "above", 700)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "new", shop, 600, "") // same time, same amount
+	expect(t, "new", s, r, Paid, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Reject(cross(cur), id, bot, "old")
+	if n := len(getJob(id).Recent); n != 1 {
+		t.Fatalf("reject removed a live spend: %d entries", n)
 	}
 	solvent(t, id)
 }

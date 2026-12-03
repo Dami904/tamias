@@ -70,8 +70,9 @@ type Job struct {
 	Reserved  int64 // held by pending approvals
 	Refunded  int64
 
-	Recent    []policy.Spend // live entries of the rate window
-	Approvers []address      // besides the owner
+	Recent      []policy.Spend // live entries of the rate window
+	WindowReset int64          // when Recent was last cleared; older holds have no entry
+	Approvers   []address      // besides the owner
 
 	Agents     avl.Tree // address -> *Agent
 	Payees     avl.Tree // address -> *Payee

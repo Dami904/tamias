@@ -121,7 +121,8 @@ func mustPending(j *Job, agent address, op string) *Payment {
 
 // Approve pays a held payment. The rules that could have changed since it
 // was held are checked again; if one fails, the payment is rejected with
-// that reason and its reservation is released.
+// that reason and its reservation is released. If only the rate window is
+// full, it returns PENDING_APPROVAL with RATE_LIMITED and stays held.
 func Approve(cur realm, id uint64, agent address, op string) (string, string) {
 	caller, self := enter(cur)
 	j := mustJob(id)
@@ -156,6 +157,18 @@ func Approve(cur realm, id uint64, agent address, op string) (string, string) {
 	if reason != "" {
 		release(j, p, Rejected, reason, caller, now)
 		return Rejected, reason
+	}
+	// The rate window counts coins when they leave, so the hold is moved to
+	// now. If the window has no room yet, the payment stays held and can be
+	// approved again before it expires; nothing changes.
+	if j.Params.WindowSecs > 0 {
+		recent, d := policy.Recount(policy.WindowFor(j.Params, j.Recent), p.At, p.Amount, now)
+		if !d.OK() {
+			chain.Emit("ApprovalDeferred", "job", idStr(id), "seq", strconv.FormatUint(p.Seq, 10),
+				"approver", caller.String(), "reason", d.Reason)
+			return Pending, d.Reason
+		}
+		j.Recent = recent
 	}
 
 	j.Reserved -= p.Amount
@@ -205,7 +218,9 @@ func release(j *Job, p *Payment, state, reason string, by address, now int64) {
 	// Only touch the window if this reservation's entry is still live. Once
 	// it has aged out, every entry with the same time has too, so Release
 	// can never remove a different spend by mistake.
-	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs {
+	// A hold made at or before the last window reset has no entry left, and
+	// removing a look-alike would undercount the window.
+	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs && p.At > j.WindowReset {
 		j.Recent, _ = policy.Release(j.Recent, p.At, p.Amount)
 	}
 	j.Pending.Remove(pad(p.Seq))

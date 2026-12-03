@@ -71,3 +71,16 @@ Gemini notes: `gemini-2.5-flash` returns 404 for new keys. `gemini-3.5-flash` an
 "high demand" for several minutes, and one request hung past 60 s. `GEMINI_MODEL` takes a comma-separated fallback list.
 Timeouts, 429 and 5xx are retried 5 times, then the next model is tried; other errors stop the run. An earlier attempt
 died on a hung model call after buying the joke (100000); that call came before `pay`, so no payment was left unknown.
+
+## Approve return values (source; not yet on the Onyx deployment)
+
+`Approve(job, agent, op)` returns `(state, reason)`:
+
+| Result | Meaning | Caller should |
+|---|---|---|
+| `PAID`, `""` | Coins sent | Done |
+| `REJECTED`, reason | A re-checked rule failed (`JOB_EXPIRED`, `AGENT_REVOKED`, `PAYEE_NOT_ALLOWED`, `STALE_POLICY`, `JOB_UNDERFUNDED`); reservation released | Done |
+| `EXPIRED`, `APPROVAL_EXPIRED` | Approval time ran out; reservation released | Done |
+| `PENDING_APPROVAL`, `RATE_LIMITED` | The rate window has no room at payout time. Nothing changed; an `ApprovalDeferred` event is emitted | Approve again later, before the payment's approval time runs out |
+
+`PENDING_APPROVAL` with a reason is not a refusal: it means "retry later".

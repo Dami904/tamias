@@ -65,6 +65,27 @@ func Prune(recent []Spend, secs, now int64) []Spend {
 	return out
 }
 
+// Recount moves a held payment into the window at the time its coins leave.
+// The hold counted at heldAt; at approval that entry is dropped (if it is
+// still live) and amount is checked again at now. On a pass it returns the
+// list with the spend recorded at now. On a refusal the caller keeps its
+// list unchanged. Without this, approvals made long after their hold could
+// send more than Max within one window.
+func Recount(w Window, heldAt, amount, now int64) ([]Spend, Decision) {
+	if w.Secs <= 0 {
+		return w.Recent, pass
+	}
+	recent := Prune(w.Recent, w.Secs, now)
+	if now-heldAt < w.Secs {
+		recent, _ = Release(recent, heldAt, amount)
+	}
+	w.Recent = recent
+	if d := w.check(now, amount); !d.OK() {
+		return nil, d
+	}
+	return append(recent, Spend{At: now, Amount: amount}), pass
+}
+
 // Release removes one spend recorded at time at with the given amount, when
 // a reserved payment is rejected or expires, so its room comes back. It
 // reports whether a matching spend was found (it may already have aged out).

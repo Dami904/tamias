@@ -5,15 +5,21 @@ today and what we would change. Anything here that is not marked "measured" come
 
 ## Rules
 
-**An approval does not re-check the rate window, the limits or the per-payment cap.**
-When a payment is held for approval, its amount counts right away against the agent's limit, the category budget, the
-job budget and the rate window, all at the time it was held. `Approve` re-checks only what can change while it waits:
-job expiry, agent revocation, payee removal, the policy version and the unspent deposit. The window entry keeps the hold
-time, so coins that leave on approval are counted in the hour they were held, not the hour they were paid. If approvals
-arrive late, more than `WindowMax` can leave the realm in a single window. For example, take a 2 GNOT per hour window and
-held payments that are approved two hours later, next to fresh direct payments. Every payment still passed every check
-when it was made, and the job budget, the agent limit and the deposit still hold.
-*Would change:* count a held payment in the window again at approval time and refuse the approval if it no longer fits.
+**The live Onyx deployment is older than the rate-window fix for approvals.**
+In the source, `Approve` counts a held payment in the rate window at the time its coins leave (`policy.Recount`). If the
+window is full, the payment stays held and `Approve` returns `PENDING_APPROVAL` with `RATE_LIMITED`. The realm deployed
+on Onyx predates this. There, a held payment counts only at the time it was held, so approvals that arrive late can
+send more than `WindowMax` within one window. Every payment still passes every other rule, and the job budget, the agent
+limit and the deposit still hold. The fix goes live only with a new deployment.
+
+**A held payment that never fits the window expires.**
+If the window stays full until the payment's approval time runs out, the payment expires, and its reservation is
+released like any other expiry.
+
+**Approval re-checks what can change, not the limits that were reserved.**
+When a payment is held, its amount counts right away against the agent's limit, the category budget and the job
+budget, and those stay reserved. `Approve` re-checks job expiry, agent revocation, payee removal, the policy version,
+the unspent deposit and the rate window. A change to the limits bumps the policy version, which voids held payments.
 
 **A window always keeps at most 256 spends.**
 If the owner sets a window length but no count limit, the window still gets a count limit of 256 (`MaxWindowCount`).

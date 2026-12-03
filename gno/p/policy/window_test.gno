@@ -89,3 +89,40 @@ func TestReleaseGivesRoomBack(t *testing.T) {
 		t.Fatal("releasing an unknown spend must report false")
 	}
 }
+
+func TestRecount(t *testing.T) {
+	w := Window{Max: 1000, Secs: 60, MaxCount: 256}
+
+	// Still inside its own window: the hold becomes the spend, no double count.
+	w.Recent = []Spend{{100, 600}}
+	got, d := Recount(w, 100, 600, 130)
+	if !d.OK() || len(got) != 1 || got[0] != (Spend{130, 600}) {
+		t.Fatalf("live hold: %v %q", got, d.Reason)
+	}
+
+	// The hold aged out and 900 left since: 600 more must be refused.
+	w.Recent = []Spend{{100, 600}, {170, 400}, {175, 500}}
+	if got, d = Recount(w, 100, 600, 180); d.Reason != RateLimited || got != nil {
+		t.Fatalf("late approval over the cap: %v %q", got, d.Reason)
+	}
+	if len(w.Recent) != 3 || w.Recent[0] != (Spend{100, 600}) {
+		t.Fatalf("caller's list was changed on refusal: %v", w.Recent)
+	}
+
+	// Once those age out, it passes and counts at the approval time.
+	got, d = Recount(w, 100, 600, 236)
+	if !d.OK() || len(got) != 1 || got[0] != (Spend{236, 600}) {
+		t.Fatalf("after the window: %v %q", got, d.Reason)
+	}
+
+	// The count limit applies as well.
+	w = Window{Secs: 60, MaxCount: 1, Recent: []Spend{{10, 1}}}
+	if _, d = Recount(w, 0, 5, 20); d.Reason != RateLimited {
+		t.Fatalf("count: %q", d.Reason)
+	}
+
+	// No window: nothing to do.
+	if _, d = Recount(Window{}, 0, 5, 20); !d.OK() {
+		t.Fatalf("no window: %q", d.Reason)
+	}
+}
