@@ -1,25 +1,40 @@
 import { describe, expect, it } from "vitest";
+import { call, gasFor } from "../src/chain/adena";
 import { gnot, share } from "../src/ui/format";
 import { href, parseRoute } from "../src/ui/route";
 
 describe("routes", () => {
   it("reads every page", () => {
-    expect(parseRoute("")).toEqual({ name: "home" });
-    expect(parseRoute("#/")).toEqual({ name: "home" });
-    expect(parseRoute("#/job/3")).toEqual({ name: "job", id: 3 });
-    expect(parseRoute("#/job/1/pay/6")).toEqual({ name: "decision", job: 1, seq: 6 });
+    expect(parseRoute("")).toEqual({ name: "landing" });
+    expect(parseRoute("#/app")).toEqual({ name: "desk" });
+    expect(parseRoute("#/app/inbox")).toEqual({ name: "inbox" });
+    expect(parseRoute("#/app/new")).toEqual({ name: "new" });
+    expect(parseRoute("#/app/job/3")).toEqual({ name: "job", id: 3, seq: null });
+    expect(parseRoute("#/app/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
     expect(parseRoute("#/agent/g1abc")).toEqual({ name: "agent", address: "g1abc" });
     expect(parseRoute("#/verify?job=1&op=a-b")).toEqual({ name: "verify", params: { job: "1", op: "a-b" } });
   });
 
+  it("keeps the first version's links working", () => {
+    expect(parseRoute("#/job/1")).toEqual({ name: "job", id: 1, seq: null });
+    expect(parseRoute("#/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
+  });
+
   it("refuses ids that aren't positive whole numbers", () => {
-    for (const h of ["#/job/0", "#/job/-1", "#/job/1e3", "#/job/x", "#/job/1/pay/0", "#/nope"]) {
+    for (const h of [
+      "#/app/job/0",
+      "#/app/job/-1",
+      "#/app/job/1e3",
+      "#/app/job/x",
+      "#/app/job/1/pay/0",
+      "#/nope",
+    ]) {
       expect(parseRoute(h).name).toBe("notfound");
     }
   });
 
   it("builds links that parse back", () => {
-    expect(parseRoute(href.decision(2, 9))).toEqual({ name: "decision", job: 2, seq: 9 });
+    expect(parseRoute(href.decision(2, 9))).toEqual({ name: "job", id: 2, seq: 9 });
     const v = href.verify({ job: "1", agent: "g1x", op: "smoke-1" });
     expect(parseRoute(v)).toEqual({ name: "verify", params: { job: "1", agent: "g1x", op: "smoke-1" } });
   });
@@ -38,5 +53,46 @@ describe("amounts", () => {
     expect(share(1n, 0n)).toBe(0);
     expect(share(5n, 4n)).toBe(1);
     expect(share(1n, 4n)).toBe(0.25);
+  });
+});
+
+describe("wallet calls", () => {
+  const me = "g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j";
+  const agent = "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
+
+  it("builds the exact MsgCall the realm expects", () => {
+    const m = call(me, "Approve", ["1", agent, "mcp-1"]);
+    expect(m).toEqual({
+      type: "/vm.m_call",
+      value: {
+        caller: me,
+        send: "",
+        pkg_path: "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3",
+        func: "Approve",
+        args: ["1", agent, "mcp-1"],
+      },
+    });
+    expect(call(me, "Fund", ["1"], 2_000_000n).value.send).toBe("2000000ugnot");
+  });
+
+  it("refuses a malformed argument before Adena ever sees it", () => {
+    expect(() => call(me, "Approve", ["1", "g1nope", "op"])).toThrow(RangeError);
+    expect(() => call(me, "Approve", ["0", agent, "op"])).toThrow(RangeError);
+    expect(() => call(me, "Approve", ["1", agent, 'x"); panic("'])).toThrow(RangeError);
+    expect(() => call(me, "OpenJob", ["t", "1", "1", "0", "0", "0", "sometimes", "0", "0"])).toThrow(
+      RangeError,
+    );
+    expect(() => call(me, "Pause", [])).toThrow(RangeError);
+    expect(() => call("g1bad", "Pause", ["1"])).toThrow(RangeError);
+  });
+
+  it("only Fund carries coins, and Fund always does", () => {
+    expect(() => call(me, "Pause", ["1"], 5n)).toThrow(RangeError);
+    expect(() => call(me, "Fund", ["1"])).toThrow(RangeError);
+  });
+
+  it("pays Onyx's measured gas price", () => {
+    expect(gasFor("Pause")).toEqual({ gasWanted: 15_000_000, gasFee: 20_000 });
+    expect(gasFor("Approve").gasFee).toBe(40_000);
   });
 });

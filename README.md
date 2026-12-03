@@ -316,18 +316,25 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 The checks view, the agent page and history compaction (with its 10,000-decision cap) are in this repo's source and its
 tests; they are not yet on the deployed v3.
 
-### Web explorer (`web/`)
+### Web app (`web/`)
 
-A read-only site over the same realm: no wallet, nothing signed. It reads the realm's pages and `Receipt` straight from
-the Onyx RPC in the browser, so what it shows is chain state, not a copy.
+A landing page and an owner's desk over the same realm. Everything shown is read straight from the Onyx RPC in the
+browser, so it is chain state, not a copy. Owner actions (open, fund, add agents and payees, pause, close, approve,
+reject) are signed in the Adena wallet; the site never holds a key.
 
 | Route | Shows |
 |---|---|
-| `#/` | Solvency (balance vs owed), totals, a donut of the latest decisions' outcomes, every job, a ticker and ledger of the latest decisions, the 12 checks in order |
-| `#/job/<id>` | Deposit and budget meters, rules, agents with their limits, payees, categories, latest decisions |
-| `#/job/<id>/pay/<seq>` | The verdict, and all 12 checks as a rail: passed, failed (with the limit and what was left) or never ran |
+| `#/` | Landing: live treasury numbers, the twelve checks one by one, a real refusal from the chain as a receipt |
+| `#/app` | The desk: solvency, totals, every job, an audit log of the latest decisions |
+| `#/app/inbox` | Payments held for approval across all jobs |
+| `#/app/new` | Open a job in three steps: rules (checked like `ValidateParams`), sign in Adena, fund it |
+| `#/app/job/<id>` | A job: decision queue, the selected receipt with all 12 checks, rules, agents, payees, owner actions |
+| `#/app/job/<id>/pay/<seq>` | The same desk with one decision open; Approve / Reject when it is held |
 | `#/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
 | `#/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
+
+Old `#/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
+exact message it sends, but has not yet been run against a real Adena extension.
 
 The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it works on
 the deployed v3 too. A test reads `gno/p/policy/policy.gno` and fails if the site's list of checks drifts from it.

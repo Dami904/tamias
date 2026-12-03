@@ -1,10 +1,11 @@
 import { ADDR_RE, tamias } from "../chain/tamias";
-import { DecisionList } from "../ui/DecisionList";
-import { ErrorBox, Meter, SectionHead, Skeleton } from "../ui/components";
+import { Chip, ErrorBox, Meter, Skeleton } from "../ui/bits";
 import { gnot } from "../ui/format";
 import { useLoad } from "../ui/hooks";
 import { href } from "../ui/route";
-import { NotFound } from "./NotFound";
+import { NotFoundBody } from "./NotFound";
+import { AuditLog } from "./console/Desk";
+import { Shell } from "./console/Shell";
 
 async function load(address: string) {
   const home = await tamias.home();
@@ -14,52 +15,55 @@ async function load(address: string) {
 export function AgentPage({ address }: { address: string }) {
   const valid = ADDR_RE.test(address);
   const [state, retry] = useLoad(`agent/${address}`, () => (valid ? load(address) : Promise.resolve(null)));
-  if (!valid) return <NotFound what="That address" />;
-  if (state.status === "loading") return <Skeleton lines={6} />;
-  if (state.status === "error") return <ErrorBox error={state.error} retry={retry} />;
-  const v = state.data;
-  if (!v) return <NotFound what="That address" />;
+  const title = <code className="addr-title">{address}</code>;
+  if (!valid || (state.status === "ok" && !state.data))
+    return (
+      <Shell tab="agent" title="Agent">
+        <NotFoundBody what="That address" />
+      </Shell>
+    );
   return (
-    <>
-      <nav className="crumbs">
-        <a href={href.home()}>Overview</a> <span>/</span> Agent
-      </nav>
-      <header className="page-head">
-        <span className="kicker">Agent</span>
-        <h1 className="display-sm addr-title">
-          <code>{v.address}</code>
-        </h1>
-        <p className="muted">
-          A seat in {v.jobs.length === 1 ? "1 job" : `${v.jobs.length} jobs`}, gathered from the job pages.
-        </p>
-      </header>
-      {v.jobs.length === 0 ? (
-        <p className="muted">This address isn't an agent in any job the realm lists.</p>
-      ) : (
-        <section className="grid-cards">
-          {v.jobs.map(({ job, row }) => (
-            <a key={job.id} className="card agent-card" href={href.job(job.id)}>
-              <div className="card-top">
-                <span className="kicker">Job {job.id}</span>
-                {row.note && (
-                  <span className={`pill ${row.note === "revoked" ? "pill-bad" : ""}`}>{row.note}</span>
-                )}
-              </div>
-              <strong>{row.label || job.title}</strong>
-              <Meter used={row.used} whole={row.limit} label="Limit used" />
-              <p className="fine">
-                {gnot(row.used)} of {gnot(row.limit)} GNOT used · {gnot(row.spent)} paid
-              </p>
-            </a>
-          ))}
-        </section>
+    <Shell tab="agent" title={title} chips={<span className="tag-box">AGENT</span>}>
+      {state.status === "loading" && <Skeleton lines={6} />}
+      {state.status === "error" && <ErrorBox error={state.error} retry={retry} />}
+      {state.status === "ok" && state.data && (
+        <>
+          <p className="narrative">
+            This address has a seat in <b>{state.data.jobs.length}</b> job
+            {state.data.jobs.length === 1 ? "" : "s"} and <b>{state.data.decisions.length}</b> decision
+            {state.data.decisions.length === 1 ? "" : "s"} among their latest 20,{" "}
+            {state.data.decisions.filter((d) => d.outcome === "refused").length} of them refused.
+          </p>
+          <section className="jobcards">
+            {state.data.jobs.map(({ job, row }) => (
+              <a key={job.id} className="box jobcard" href={href.job(job.id)}>
+                <span className="tab-tag num">JOB-{String(job.id).padStart(4, "0")}</span>
+                <div className="jobcard-top">
+                  <h3>{row.label || job.title}</h3>
+                  <p className="jobcard-amt num">
+                    {gnot(row.used)}
+                    <small> / {gnot(row.limit)}</small>
+                  </p>
+                </div>
+                <Meter used={row.used} whole={row.limit} label="Limit used" />
+                <div className="chips">
+                  <Chip>{gnot(row.spent)} GNOT paid</Chip>
+                  {row.note && <Chip tone={row.note === "revoked" ? "bad" : "plain"}>{row.note}</Chip>}
+                </div>
+              </a>
+            ))}
+          </section>
+          <AuditLog
+            jobs={state.data.jobs.map(({ job }) => ({
+              ...job,
+              decisions: job.decisions.filter((d) =>
+                state.data?.decisions.some((x) => x.jobId === job.id && x.seq === d.seq),
+              ),
+            }))}
+            title="This agent's decisions"
+          />
+        </>
       )}
-      <section className="section">
-        <SectionHead k="Ledger" title="Its decisions.">
-          Among each job's latest 20 decisions.
-        </SectionHead>
-        <DecisionList rows={v.decisions} />
-      </section>
-    </>
+    </Shell>
   );
 }

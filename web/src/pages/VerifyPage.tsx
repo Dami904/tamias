@@ -2,8 +2,10 @@ import { type FormEvent, useState } from "react";
 import { ADDR_RE, OP_RE, type Receipt, tamias } from "../chain/tamias";
 import { REALM } from "../config";
 import { log } from "../log";
-import { Addr, SectionHead } from "../ui/components";
+import { Stamp } from "../ui/art";
+import { Addr, stateTone } from "../ui/bits";
 import { errorText, gnot } from "../ui/format";
+import { Shell } from "./console/Shell";
 
 type Result =
   | { status: "idle" }
@@ -12,8 +14,8 @@ type Result =
   | { status: "ok"; receipt: Receipt; asked: { job: number; agent: string; op: string } };
 
 /**
- * Asks the realm's Receipt(job, agent, op) directly: the same read a seller
- * makes before handing over what was bought. Read-only; nothing is signed.
+ * Asks the realm's Receipt(job, agent, op) directly: the read a seller makes
+ * before handing over what was bought. Read-only; nothing is signed.
  */
 export function VerifyPage({ params }: { params: Record<string, string> }) {
   const [job, setJob] = useState(params.job ?? "1");
@@ -44,23 +46,19 @@ export function VerifyPage({ params }: { params: Record<string, string> }) {
   }
 
   return (
-    <>
-      <header className="page-head">
-        <span className="kicker">Receipt check</span>
-        <h1 className="display-sm">Did this payment happen?</h1>
-        <p className="hero-lede">
-          A seller doesn't have to trust the agent. It asks the realm for the receipt of the agent's op id,
-          and hands over the goods only on <code>PAID</code> to its own address for the right amount.
-        </p>
-      </header>
-      <section className="split split-wide">
-        <form className="card verify-form" onSubmit={submit} noValidate>
+    <Shell tab="verify" title="Did this payment happen?">
+      <p className="narrative">
+        A seller doesn't have to trust the agent. It asks the realm for the receipt of the agent's op id, and
+        hands over the goods only on <b>PAID</b>, to its own address, for the right amount.
+      </p>
+      <div className="newjob">
+        <form className="box form" onSubmit={submit} noValidate>
           <label>
-            <span>Job</span>
+            Job
             <input inputMode="numeric" value={job} onChange={(e) => setJob(e.target.value)} />
           </label>
-          <label>
-            <span>Agent address</span>
+          <label className="full">
+            Agent address
             <input
               value={agent}
               placeholder="g1…"
@@ -69,8 +67,8 @@ export function VerifyPage({ params }: { params: Record<string, string> }) {
               onChange={(e) => setAgent(e.target.value)}
             />
           </label>
-          <label>
-            <span>Op id</span>
+          <label className="full">
+            Op id
             <input
               value={op}
               placeholder="e.g. smoke-1796310748"
@@ -80,47 +78,48 @@ export function VerifyPage({ params }: { params: Record<string, string> }) {
             />
           </label>
           {problems.length > 0 && (
-            <ul className="form-problems">
+            <ul className="form-err full">
               {problems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
           )}
-          <button className="btn btn-solid" type="submit" disabled={!ready || result.status === "busy"}>
-            {result.status === "busy" ? "Asking the realm…" : "Check the receipt"}
-          </button>
-          <p className="fine muted">
-            Runs <code>Receipt({job || "job"}, "agent", "op")</code> on <code>{REALM}</code> with a read-only
-            query.
-          </p>
+          <div className="full form-actions">
+            <button className="btn btn-ink" type="submit" disabled={!ready || result.status === "busy"}>
+              {result.status === "busy" ? "Asking the realm…" : "Check the receipt"}
+            </button>
+            <span className="fine">
+              Read-only query: <code>Receipt(job, agent, op)</code> on <code>{REALM}</code>
+            </span>
+          </div>
         </form>
         <div aria-live="polite">
           {result.status === "idle" && (
-            <div className="receipt receipt-idle">
-              <SectionHead k="Result" title="Waiting for a question." />
-              <p className="muted">Open any decision and press “Check its receipt” to fill this in.</p>
+            <div className="box empty-box">
+              <p className="empty-big">Waiting for a question.</p>
+              <p>Open any decision on the desk and press “Verify this receipt” to fill this in.</p>
             </div>
           )}
           {result.status === "error" && (
-            <div className="error" role="alert">
+            <div className="errbox" role="alert">
               <strong>Couldn't read the receipt.</strong>
               <p>{result.error}</p>
             </div>
           )}
           {result.status === "ok" && <ReceiptCard r={result.receipt} asked={result.asked} />}
         </div>
-      </section>
-    </>
+      </div>
+    </Shell>
   );
 }
 
 function ReceiptCard({ r, asked }: { r: Receipt; asked: { job: number; agent: string; op: string } }) {
   if (!r.state) {
     return (
-      <div className="receipt receipt-none">
-        <span className="kicker">No receipt</span>
-        <p className="display-sm">No such payment.</p>
-        <p className="muted">
+      <div className="box verdict-box">
+        <Stamp tone="muted">NO RECEIPT</Stamp>
+        <p className="empty-big">No such payment.</p>
+        <p>
           Job {asked.job} has no op <code>{asked.op}</code> from <Addr a={asked.agent} />. A seller should not
           deliver.
         </p>
@@ -129,11 +128,10 @@ function ReceiptCard({ r, asked }: { r: Receipt; asked: { job: number; agent: st
   }
   const paid = r.state === "PAID";
   return (
-    <div className={`receipt ${paid ? "receipt-paid" : "receipt-deny"}`}>
-      <span className="kicker">Receipt · job {asked.job}</span>
-      <p className="display-sm">{r.state.replaceAll("_", " ")}</p>
-      <p className="receipt-amt num">{gnot(r.amount)} GNOT</p>
-      <dl className="facts">
+    <div className={`box verdict-box ${paid ? "vb-paid" : "vb-deny"}`}>
+      <Stamp tone={stateTone(r.state)}>{r.state.replaceAll("_", " ")}</Stamp>
+      <p className="verdict-amt num">{gnot(r.amount)} GNOT</p>
+      <dl className="mini-dl">
         <div>
           <dt>To</dt>
           <dd>
@@ -147,7 +145,7 @@ function ReceiptCard({ r, asked }: { r: Receipt; asked: { job: number; agent: st
           </dd>
         </div>
       </dl>
-      <p className="muted">
+      <p>
         {paid
           ? "The coins left the realm to this payee. A seller checks the address and amount are its own, then delivers."
           : "Nothing was paid for this op id. A seller should not deliver."}

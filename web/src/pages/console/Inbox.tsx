@@ -1,0 +1,51 @@
+import { ErrorBox, Skeleton } from "../../ui/bits";
+import { gnot } from "../../ui/format";
+import { useLoad } from "../../ui/hooks";
+import { href } from "../../ui/route";
+import { Shell, loadHeld } from "./Shell";
+
+/** Every payment waiting for a person, across all jobs. */
+export function Inbox() {
+  const [state, retry] = useLoad("inbox", loadHeld);
+  return (
+    <Shell
+      tab="inbox"
+      title="Approver inbox"
+      chips={state.status === "ok" && <span className="tag-box">{state.data.held.length} PENDING</span>}
+    >
+      {state.status === "loading" && <Skeleton lines={5} />}
+      {state.status === "error" && <ErrorBox error={state.error} retry={retry} />}
+      {state.status === "ok" &&
+        (state.data.held.length === 0 ? (
+          <div className="box empty-box">
+            <p className="empty-big">Inbox zero.</p>
+            <p>
+              No payment is waiting for approval right now. When a job's rules say "ask above X", payments
+              over it land here, with the amount reserved, until someone approves or rejects them, or they
+              expire.
+            </p>
+            <a className="btn btn-ink" href={href.desk()}>
+              Back to the desk
+            </a>
+          </div>
+        ) : (
+          <section className="jobcards">
+            {state.data.held.map((d) => (
+              <a key={`${d.jobId}-${d.seq}`} className="box jobcard" href={href.decision(d.jobId, d.seq)}>
+                <span className="tab-tag tab-held num">
+                  ◷ J{d.jobId}·№{d.seq}
+                </span>
+                <div className="jobcard-top">
+                  <h3>
+                    <code>{d.agent}</code> → <code>{d.payee}</code>
+                  </h3>
+                  <p className="jobcard-amt num">{gnot(d.amount)}</p>
+                </div>
+                <p className="fine">Reserved, waiting for an approver. Open it to approve or reject.</p>
+              </a>
+            ))}
+          </section>
+        ))}
+    </Shell>
+  );
+}
