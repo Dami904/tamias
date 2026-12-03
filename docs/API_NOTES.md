@@ -33,6 +33,18 @@ on v3 job 1: PAID (13,317,248 gas), replay PAID with nothing moved (5,722,027), 
 `PENDING_APPROVAL` (14,570,983) then PAID on approval (12,048,985), stranger `AGENT_NOT_IN_JOB` (9,147,690).
 `Totals(1)`: deposited 3,000,000, spent 800,000; `Solvency()` balance 2,200,000, owed 2,200,000.
 
+Then, to rebuild the README proof on v3: the owner added the gnomcp key as an agent with a 0.3 GNOT limit (height
+1600035, 7,619,505 gas); the scripted operator bought a joke (100000, PAID, served by the Tavern Shop on v3); and
+gnomcp ran:
+
+| `gno_call Pay` | Result | Gas used | Height |
+|---|---|---|---|
+| op `mcp-1`, 100000 | `PAID` | 16,212,393 | 1600048 |
+| op `mcp-2`, 250000 | `DENIED AGENT_LIMIT_EXCEEDED` | 15,452,244 | 1600050 |
+| op `mcp-1` again | `PAID`, nothing moved | 6,554,533 | 1600052 |
+
+`Solvency()` afterwards: balance 2,000,000, owed 2,000,000.
+
 ## v2 deployed (2026-12-03)
 
 Late approvals counted in the rate window at payout time; the paths above (v1) are retired.

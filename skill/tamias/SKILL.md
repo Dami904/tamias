@@ -89,6 +89,6 @@ Always say which key signed each write.
 
 ## Verified
 
-On Onyx, 2026-12-03, gnomcp 0.13.1, agent key added to v2 job 1 with a 0.3 GNOT limit:
-`Pay` 0.1 GNOT gave `PAID` (16.4M gas). 0.25 GNOT gave `DENIED AGENT_LIMIT_EXCEEDED`. Repeating the first op gave
-`PAID` and moved nothing (6.5M gas). `Remaining` then read 200000.
+On Onyx, 2026-12-03, gnomcp 0.13.1, agent key added to job 1 with a 0.3 GNOT limit, on v2 and again on v3:
+`Pay` 0.1 GNOT gave `PAID` (16.2M gas on v3). 0.25 GNOT gave `DENIED AGENT_LIMIT_EXCEEDED`. Repeating the first op
+gave `PAID` and moved nothing (6.6M gas).
