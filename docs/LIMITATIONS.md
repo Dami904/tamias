@@ -75,8 +75,8 @@ Each payment adds a node to two AVL trees (by sequence number and by op), and th
 written, so `Pay` gas grows with the log of a job's history: about 1.4M more per doubling. Live window entries add a
 little on top (about 1.2M at 40 entries). Measured on a local gnodev chain (v1.8.0 gas prices), 3600 s window: 12.6M for the
 1st payment, 22.6M for the 100th, 27.3M for the 256th. The live scripts ask for 40M gas. gnomcp simulates first, so it
-asks for what each call needs. The v2 deployment on Onyx still stores the window as structs and costs more per live
-entry (about 24.8M by the 40th payment with a window, against 20.4M now); the fix goes live with v3.
+asks for what each call needs. The older v2 deployment stores the window as structs and costs more per live entry
+(about 24.8M by the 40th payment with a window, against 20.4M on v3).
 
 ## Upgrades
 

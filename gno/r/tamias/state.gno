@@ -76,8 +76,10 @@ type Job struct {
 	// every Pay, while a list of int64 is one object. Use recent/setRecent.
 	RecentAt     []int64
 	RecentAmount []int64
-	WindowReset  int64     // when the window was last cleared; older holds have no entry
-	Approvers    []address // besides the owner
+	// Seq when the window was last cleared: holds at or below it have no
+	// entry. A sequence, not a time, since several txs share one second.
+	WindowResetSeq uint64
+	Approvers      []address // besides the owner
 
 	Agents     avl.Tree // address -> *Agent
 	Payees     avl.Tree // address -> *Payee

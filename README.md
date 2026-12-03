@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 109 passing" src="https://img.shields.io/badge/tests-109%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 110 passing" src="https://img.shields.io/badge/tests-110%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
-  <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
+  <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
 </p>
 
@@ -24,26 +24,29 @@ log.
 
 ## Judge in 60 seconds
 
-**Live:** the [v2 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2)
-and its [job 1 page](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2:job/1). These
-are real chain state rendered by gnoweb, not a snapshot. The deployed v2 predates three fixes in this repo's source (see
-[What is staged and what is real](#what-is-staged-and-what-is-real)).
+**Live:** the [v3 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3),
+built from this repo's source, and its [job 1 page](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3:job/1)
+(the smoke test). The proof below is from
+[job 1 on the previous deployment, v2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2:job/1),
+which has more agents on it; v2 runs the same rules code apart from four fixes listed under
+[What is staged and what is real](#what-is-staged-and-what-is-real). Both are real chain state rendered by gnoweb, not
+snapshots.
 
 | | |
 |---|---|
-| Tests | **109 passing**: 54 Gno (40 unit + 14 filetests), 55 TypeScript |
+| Tests | **110 passing**: 55 Gno (41 unit + 14 filetests), 55 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Who has paid through it on Onyx | a scripted agent and an MCP agent (gnomcp) on v2; a Gemini-driven agent on v1 |
-| Coins the realm owes vs holds, right now | `Solvency()` → `(2000000, 2000000)` ugnot |
+| Coins held vs owed (v3, after its smoke test) | `Solvency()` → `(2200000, 2200000)` ugnot |
 | Admin or upgrade keys | none |
 
 Read it yourself, no key needed (needs [`gnokey`](https://docs.gno.land)):
 
 ```bash
 R=https://rpc.onyx.testnets.gno.land:443
-P=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2
-gnokey query vm/qrender -data "$P:job/1/pay/6" -remote $R   # a stored refusal, with its reason
-gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, ugnot owed to jobs
+P=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias
+gnokey query vm/qrender -data "$P/v2:job/1/pay/6" -remote $R   # a stored refusal, with its reason (v2)
+gnokey query vm/qeval   -data "$P/v3.Solvency()"   -remote $R   # balance held, ugnot owed to jobs (v3)
 ```
 
 ## Contents
@@ -69,7 +72,7 @@ gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, ugn
 > Job 1 holds 3 GNOT. Two agents spend from it: the demo agent (limit 2 GNOT) and an agent driven through gnomcp
 > (limit 0.3 GNOT). Payments above 1 GNOT are refused; payments above 0.5 GNOT wait for the owner.
 
-This is the job's page as the chain renders it (`vm/qrender`, read on Dec 3 2026, unedited apart from the head):
+This is v2 job 1's page as the chain renders it (`vm/qrender`, read on Dec 3 2026, unedited apart from the head):
 
 ```text
 # Job 1: Smoke test smoke-1796305342
@@ -165,7 +168,7 @@ flowchart TD
     A["Agent key<br/>Pay(job, op, payee, amount, memo)"]
   end
   subgraph chain["Onyx (gno.land)"]
-    R["r/…/tamias/v2 realm<br/>holds GNOT, stores jobs and every decision"]
+    R["r/…/tamias/v3 realm<br/>holds GNOT, stores jobs and every decision"]
     P["p/…/tamias/policy/v2<br/>Evaluate · window · carving (pure)"]
     R -- "Request facts" --> P
     P -- "Decision" --> R
@@ -241,12 +244,12 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [policy_test.gno](gno/p/policy/policy_test.gno) | 4 | Check order, the first failure wins, `Explain` shows every check, approval modes |
 | [window_test.gno](gno/p/policy/window_test.gno) | 6 | No burst across a window boundary, no span above the cap, count limit, release and recount |
 | [params_test.gno](gno/p/policy/params_test.gno) | 4 | Rule validation, strict carving among siblings and depth |
-| [tamias_test.gno](gno/r/tamias/tamias_test.gno) | 21 | Pay and refusals, funding, approvals and expiry, delegation, pause and close, late approvals vs the window, solvency checks |
+| [tamias_test.gno](gno/r/tamias/tamias_test.gno) | 22 | Pay and refusals, funding, approvals and expiry, delegation, pause and close, late approvals vs the window, solvency checks |
 | [attack_test.gno](gno/r/tamias/attack_test.gno) | 5 | Replay with different terms, `MaxInt64`/`MinInt64` amounts, Markdown injection in pages, bounded lists, junk denoms |
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| **Total** | **109** | |
+| **Total** | **110** | |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -279,20 +282,24 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 - **The window is stored as two `[]int64`, not `[]struct`.** On Gno every struct in a slice is its own stored object;
   measuring showed that cost about 120K gas per live entry on every `Pay`.
 - **Funding only from a user's own transaction.** `Fund` requires an origin call and `IsUserCall`, so another realm
-  cannot spend the user's attached coins on their behalf.
+  cannot spend the user's attached coins on their behalf. (In Gno v1.8.0 the origin check alone already refuses
+  `maketx run`; the second check stays in case a later release loosens it.)
+- **Window resets are told apart by sequence, not time.** Several transactions can share one block second, so a hold
+  made just after a reset is recognised by its sequence number (`TestHoldAfterResetSameSecond`).
 - **No admin key.** Nobody, including the deployer, can change a job's rules except its owner.
 
 ## What is staged and what is real
 
-- **Staged:** job 1 on Onyx was opened by [scripts/live-smoke.sh](scripts/live-smoke.sh), and its refusals were
+- **Staged:** job 1 on v2 (and on v3) was opened by [scripts/live-smoke.sh](scripts/live-smoke.sh), and its refusals were
   triggered on purpose: #2 asks for 1.5 GNOT against a 1 GNOT cap, #6 asks for 0.25 GNOT with 0.2 GNOT left. The shop
   is a demo seller and its items are jokes and rumours.
 - **Real:** every row on the job page is a real transaction on Onyx, decided by the deployed realm code. Heights, gas
   and storage for each are in [docs/API_NOTES.md](docs/API_NOTES.md). The Gemini run (on the retired v1, before the
   v2 deploy) made its own choices: it bought two items and skipped a third it could no longer afford.
-- **Not yet deployed:** this repo's source is ahead of the v2 deployment by three changes: `Fund` also requires
-  `IsUserCall` (checklist case 2), `Solvency` reads one denom (case 11), and the window is stored as `[]int64`. They
-  are tested here and go live as v3 before submission.
+- **v2 vs v3:** the proof above ran on v2. v3 (height 1598554, Dec 3 2026) is this repo's source and adds four fixes:
+  `Fund` also requires `IsUserCall` (checklist case 2), `Solvency` reads one denom (case 11), the window is stored as
+  `[]int64`, and window resets are tracked by sequence. The smoke test gave the same results on v3; see
+  [docs/API_NOTES.md](docs/API_NOTES.md).
 - **Measured locally:** the gas-versus-history numbers come from a local `gnodev` chain with Onyx's gas prices, not
   from Onyx.
 
@@ -307,7 +314,6 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 ## Limitations
 
 - **Testnet only.** No mainnet deployment.
-- **The live v2 is behind the source** by the three changes listed above until v3 is deployed.
 - **GNOT only.** GRC20 tokens and other denominations are refused.
 - **Everything is public.** Memos, amounts, payees and reasons can be read by anyone; don't put private data in them.
 - **History is never pruned.** `Pay` gas grows with the log of a job's history: 12.6M for the 1st payment, 22.6M for
@@ -356,7 +362,7 @@ bash scripts/test.sh
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
-# Tavern Shop against the live v2 realm (SHOP_ADDRESS must be a payee of your job)
+# Tavern Shop against the live v3 realm (SHOP_ADDRESS must be a payee of your job)
 SHOP_ADDRESS=g1... pnpm --filter @tamias/seller dev
 
 # Operator: scripted (no model), or Gemini-driven with GEMINI_API_KEY set in .env

@@ -11,7 +11,7 @@ import (
 	"gno.land/p/nt/testutils/v0"
 )
 
-const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2"
+const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"
 
 var (
 	self     = chain.PackageAddress(pkgPath)
@@ -787,6 +787,31 @@ func TestResetWindowKeepsLookAlike(cur realm, t *testing.T) {
 	Reject(cross(cur), id, bot, "old")
 	if n := len(getJob(id).recent()); n != 1 {
 		t.Fatalf("reject removed a live spend: %d entries", n)
+	}
+	solvent(t, id)
+}
+
+// A hold made in the same second as a window reset, but after it, has a live
+// entry; releasing it must give the room back (block time has one-second
+// resolution, so this is told apart by sequence, not by time).
+func TestHoldAfterResetSameSecond(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "reset2", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	SetParams(cross(cur), id, 100_000, 0, 1_000, 120, 0, "above", 500) // reset now
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "h", shop, 600, "") // same second, after the reset
+	expect(t, "held", s, r, Pending, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Reject(cross(cur), id, bot, "h")
+	if n := len(getJob(id).recent()); n != 0 {
+		t.Fatalf("rejected hold still counted in the window: %d entries", n)
 	}
 	solvent(t, id)
 }

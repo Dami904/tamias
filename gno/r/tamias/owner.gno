@@ -55,6 +55,9 @@ func Fund(cur realm, id uint64) {
 	// trusted when a user's MsgCall named Fund itself: AssertOriginCall
 	// together with IsUserCall, as the stdlib asks (not IsUser, which also
 	// accepts maketx-run code that could spend the envelope first).
+	// In v1.8.0 AssertOriginCall already refuses MsgRun, so the IsUserCall
+	// check cannot fail today and no test can reach it; it stays in case a
+	// later release loosens AssertOriginCall (docs/SECURITY.md, case 2).
 	runtime.AssertOriginCall()
 	if !cur.Previous().IsUserCall() {
 		panic("tamias: fund with a direct call from your own key")
@@ -89,7 +92,7 @@ func SetParams(cur realm, id uint64, budget, perTxCap, windowMax, windowSecs int
 	if np.WindowSecs != j.Params.WindowSecs {
 		// Entries kept under the old length mean something else now.
 		j.setRecent(nil)
-		j.WindowReset = time.Now().Unix()
+		j.WindowResetSeq = j.Seq
 	}
 	j.Params = np
 	j.PolicyVersion++

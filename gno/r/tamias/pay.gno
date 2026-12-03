@@ -221,9 +221,9 @@ func release(j *Job, p *Payment, state, reason string, by address, now int64) {
 	// Only touch the window if this reservation's entry is still live. Once
 	// it has aged out, every entry with the same time has too, so Release
 	// can never remove a different spend by mistake.
-	// A hold made at or before the last window reset has no entry left, and
+	// A hold made before the last window reset has no entry left, and
 	// removing a look-alike would undercount the window.
-	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs && p.At > j.WindowReset {
+	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs && p.Seq > j.WindowResetSeq {
 		r, _ := policy.Release(j.recent(), p.At, p.Amount)
 		j.setRecent(r)
 	}

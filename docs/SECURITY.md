@@ -1,6 +1,7 @@
 # Security review
 
-What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2` and its rules package
+What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3` (deployed at height
+1598554 with the fixes below; v2 predates cases 2 and 11) and its rules package
 `.../p/.../tamias/policy/v2`, checked against Gno's own review checklist for realms
 ([`docs/resources/gno-ai-contract-review.md`](https://github.com/gnolang/gno/blob/v1.8.0/docs/resources/gno-ai-contract-review.md),
 v1.8.0, the release Onyx runs), and the attack list from [PLAN.md](../PLAN.md) section 8. Who is trusted and what each
@@ -13,7 +14,7 @@ This is a self-review by the authors, not an external audit.
 | # | Case | Result | Where |
 |---|---|---|---|
 | 1 | Caller identity from `cur realm`, not an `address` parameter | Pass. Every crossing function starts with `enter(cur)`, which checks `cur.IsCurrent()` and takes the caller from `cur.Previous().Address()`. `address` parameters only name *other* parties (agent, payee, approver), never the caller | `guard.gno` `enter` |
-| 2 | Payment guard: `IsUserCall()`, not `IsUser()` | Pass (fixed in this review). `Fund` trusts `OriginSend` only after `runtime.AssertOriginCall()` **and** `cur.Previous().IsUserCall()`, the pairing the stdlib documents. In v1.8.0 `AssertOriginCall` already rejects anything but a direct MsgCall, so the second check is defense in depth | `owner.gno` `Fund`; `z11_fund_via_realm` |
+| 2 | Payment guard: `IsUserCall()`, not `IsUser()` | Pass (fixed in this review). `Fund` trusts `OriginSend` only after `runtime.AssertOriginCall()` **and** `cur.Previous().IsUserCall()`, the pairing the stdlib documents. In v1.8.0 `AssertOriginCall` already rejects anything but a direct MsgCall, so the second check is defense in depth. No test can reach it (the test VM's `AssertOriginCall` refuses first), so it has no deletion test | `owner.gno` `Fund`; `z11_fund_via_realm` |
 | 3 | No exported pointers to mutable state | Pass. No exported function returns a pointer. Readers return copies of plain values (`Receipt`, `Remaining`, `Totals`, `Solvency`, `JobCount`) | `read.gno` |
 | 4 | No caller-supplied callbacks run with realm authority | Pass. No exported function takes a `func` | — |
 | 5 | Interface parameters need a canonical-type check | N/A. No exported function takes an interface. Coins move only through the realm's own `banker.NewBanker(BankerTypeRealmSend, cur)` | `guard.gno` `send` |

@@ -19,7 +19,21 @@ Everything here was observed on `onyx-1` (RPC `https://rpc.onyx.testnets.gno.lan
 | `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy` | 1595813 | 17,654,240 |
 | `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias` | 1595816 | 45,191,274 |
 
-## v2 deployed (2026-12-03) — the live version
+## v3 deployed (2026-12-03) — the live version
+
+Realm only; it imports the unchanged `policy/v2`. Adds checklist fixes 2 and 11, the `[]int64` window and
+sequence-based window resets.
+
+| Package | Height | Gas used |
+|---|---|---|
+| `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3` | 1598554 | 48,809,096 |
+
+Inert for under a minute, then live; the owner's balance fell by about 6.1 GNOT (fee plus storage deposit). Smoke test
+on v3 job 1: PAID (13,317,248 gas), replay PAID with nothing moved (5,722,027), `PER_TX_CAP_EXCEEDED` (11,792,567),
+`PENDING_APPROVAL` (14,570,983) then PAID on approval (12,048,985), stranger `AGENT_NOT_IN_JOB` (9,147,690).
+`Totals(1)`: deposited 3,000,000, spent 800,000; `Solvency()` balance 2,200,000, owed 2,200,000.
+
+## v2 deployed (2026-12-03)
 
 Late approvals counted in the rate window at payout time; the paths above (v1) are retired.
 

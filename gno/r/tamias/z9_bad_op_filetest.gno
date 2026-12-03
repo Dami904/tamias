@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	tamias "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2"
+	tamias "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"
 )
 
 var (
