@@ -24,11 +24,8 @@ func Receipt(id uint64, agent address, op string) (state string, payee address, 
 	if j == nil {
 		return "", "", 0
 	}
-	p := j.payment(agent, op)
-	if p == nil {
-		return "", "", 0
-	}
-	return p.State, p.Payee, p.Amount
+	state, _, payee, amount, _ = j.receipt(agent, op)
+	return state, payee, amount
 }
 
 // Remaining is what an agent can still spend under its own limit.

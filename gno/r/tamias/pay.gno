@@ -18,8 +18,10 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 	j := mustJob(id)
 	mustName(op, "op")
 	mustText(memo, maxMemo, "memo")
-	if prev := j.payment(caller, op); prev != nil {
-		return prev.State, prev.Reason
+	// A replay returns the first result, from the full record or from its
+	// compacted receipt, and never pays again.
+	if state, reason, _, _, ok := j.receipt(caller, op); ok {
+		return state, reason
 	}
 
 	now := time.Now().Unix()
@@ -66,9 +68,10 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 	}
 
 	d := policy.Evaluate(req)
-	if ag == nil {
-		// Strangers are refused without a stored record, so they cannot
-		// grow a job's state or bury its real decisions. The event is kept.
+	if ag == nil || req.AgentRevoked {
+		// Strangers and revoked agents are refused without a stored record,
+		// so they cannot grow a job's state, bury its real decisions or fill
+		// its history up to maxDecisions. The event is kept.
 		chain.Emit("Refused", "job", idStr(id), "agent", caller.String(), "reason", d.Reason)
 		return Denied, d.Reason
 	}
@@ -76,13 +79,27 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 	if hold && j.Pending.Size() >= maxPending {
 		d = policy.Decision{Reason: TooManyPending, Max: maxPending, Left: 0}
 	}
+	// A job with a full history stores nothing more: a refusal keeps its
+	// reason as an event only, and a payment that would pass is refused with
+	// HISTORY_FULL. Approvals, Close and the refund still work.
+	full := j.Seq >= uint64(maxDecisions)
 	if !d.OK() {
+		root := j.root(ag)
+		if full || root.Refused >= maxRefusals {
+			chain.Emit("Refused", "job", idStr(id), "agent", caller.String(), "reason", d.Reason)
+			return Denied, d.Reason
+		}
+		root.Refused++
 		p.State, p.Reason, p.Max, p.Left = Denied, d.Reason, d.Max, d.Left
 		j.record(p)
 		j.Refusals++
 		chain.Emit("Refused", "job", idStr(id), "seq", strconv.FormatUint(p.Seq, 10),
 			"agent", caller.String(), "reason", d.Reason)
 		return Denied, d.Reason
+	}
+	if full {
+		chain.Emit("Refused", "job", idStr(id), "agent", caller.String(), "reason", HistoryFull)
+		return Denied, HistoryFull
 	}
 
 	// Every check passed: count the amount against every limit.

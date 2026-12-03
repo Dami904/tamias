@@ -124,6 +124,8 @@ web/ (stretch)             small Next.js console with Adena, only if Render page
 - `payments`: jobId/seq → Payment{op, agent, payee, amount, state, reason, memo, height, time}
 - `ops`: jobId/op → seq (idempotency)
 - Ledger is capped per job (oldest entries summarised) to bound storage. Who pays storage: the caller of the tx (measure first).
+  **Done:** full records for the latest 100 decisions (and every held payment); older ones shrink to receipts that
+  still answer replays; at most 10,000 decisions per job, then `HISTORY_FULL` (see docs/LIMITATIONS.md).
 
 ### Realm API (sketch)
 Owner: `OpenJob(cur, params) id` · `Fund(cur, id)` (send GNOT with the call) · `SetLimits` · `SetBudget` · `AddAgent` · `RevokeAgent` ·

@@ -30,7 +30,7 @@ Default deny: an unknown job, agent, payee or approver is always refused.
 | Key | Worst case | Bounded by | What to do |
 |---|---|---|---|
 | **Owner** | The attacker closes the job and the unspent deposit goes to the owner address, which the attacker controls; or adds its own payee and agent and pays itself the budget | That owner's jobs only; other jobs and the realm's other money are untouched | Nothing on-chain can stop it once the key is gone: there is no ownership transfer or recovery. Keep owner keys offline and fund only what a job needs |
-| **Agent** | Spends its remaining limit on allowed payees, e.g. a payee that colludes with the attacker | Its limit, the per-payment cap, the rate window, the category and job budgets, the deposit; held payments still need an approver | Owner calls `RevokeAgent` (stops its helpers too) or `Pause`; every payment and refusal stays on the record |
+| **Agent** | Spends its remaining limit on allowed payees, e.g. a payee that colludes with the attacker; or sends refused payments until the job's history is full (10,000 decisions), so the job takes no new payments | Its limit, the per-payment cap, the rate window, the category and job budgets, the deposit; held payments still need an approver | Owner calls `RevokeAgent` (stops its helpers too; a revoked agent's further attempts are not stored) or `Pause`; every payment and refusal stays on the record. If the history filled up, the owner closes the job (the refund still works) and opens a new one |
 | **Helper** | Same as an agent, within its carved limit | The carved limit | The owner or any agent above it revokes it |
 | **Approver** | Approves every held payment | Each one still passed every rule when held, and is re-checked at approval (expiry, revocation, payee removal, rule version, deposit, and the rate window at payout time). An approver can also reject everything, which only blocks payments | Owner calls `RemoveApprover`; owner can `SetParams` to void every held payment by bumping the rule version |
 | **Seller key** | Receives payments | Payees cannot pull; they only get what agents pay within the rules | Owner calls `RemovePayee`; held payments to it are then rejected |
@@ -55,7 +55,9 @@ Default deny: an unknown job, agent, payee or approver is always refused.
 - **Coins leave last.** `send` is the final step of a call, after every record is written. If it fails, the whole
   transaction reverts.
 - **Bounded work.** At most 64 held payments per job and at most 256 spends kept per window, so `Close` and `Pay` cannot
-  be pushed out of gas. Strangers are refused without stored records, so they cannot grow a job's state.
+  be pushed out of gas. Strangers and revoked agents are refused without stored records, so they cannot grow a job's
+  state. A job stores at most 10,000 decisions and keeps full records only for the latest 100 (older ones shrink to
+  receipts that still answer replays), so every job's trees, and the gas of each `Pay`, stay bounded.
 - **No callbacks, no stored realm values, no getters returning state pointers**, following the Gno security guide.
   Render input is escaped.
 - **The realm can never be its own agent, payee or approver.**

@@ -37,16 +37,18 @@ with the next deployment.
 | Realm balance ≥ what jobs are owed | Money enters only through `Fund`, credited with exactly what the MsgCall carried; stray coins are never credited | `solvent()`; `TestStrayCoinsNotCredited`; `Solvency()` on-chain |
 | Spent + reserved ≤ budget and ≤ deposited; an agent's use plus carved helpers ≤ its limit | Every limit check is `amount > max - used` (no overflow); reservations count at hold time; strict carving | `solvent()`; `TestHugeAmounts`; `p/policy` tests |
 | Default deny | Unknown job panics; unknown agent, payee, removed payee, or the realm itself is refused | `TestPayAndRefusals`; `z4_realm_payee` |
-| An op pays at most once | Payments are keyed by agent and op; a repeat returns the stored result before any check or transfer | `TestPayAndRefusals`, `TestReplayWithDifferentTerms` |
+| An op pays at most once | Payments are keyed by agent and op; a repeat returns the stored result before any check or transfer, also after the record was compacted to a receipt | `TestPayAndRefusals`, `TestReplayWithDifferentTerms`, `TestCompactionKeepsReceipts`, `TestCompactionNeverTouchesHeld` |
 | Every rule recomputed on-chain; approvals under older rules are void | `Approve` re-checks expiry, revocation, payee, policy version, deposit and the rate window at payout time | `TestApprovals`, `TestPayeeChangeVoidsHeld`, `TestStaleBeforeWindow`, `TestLateApprovalRespectsWindow` |
-| Bounded work, so `Close` and `Pay` cannot be pushed out of gas | At most 64 held payments, 256 window entries and 10 approvers per job; strangers are not stored | `TestPendingCapKeepsCloseBounded`, `TestBoundedLists`, `TestPayAndRefusals` |
+| Bounded work, so `Close` and `Pay` cannot be pushed out of gas | At most 64 held payments, 256 window entries, 10 approvers and 10,000 decisions per job, full records for only the latest 100; strangers and revoked agents are not stored | `TestPendingCapKeepsCloseBounded`, `TestBoundedLists`, `TestPayAndRefusals`, `TestHistoryFull`, `TestRevokedRefusalsNotStored` |
 
 ## Attack list
 
 | Attack | Result | Test |
 |---|---|---|
 | Stranger pays | `AGENT_NOT_IN_JOB`, event only, nothing stored | `TestPayAndRefusals`, `z13_pay_events` |
-| Revoked agent; revoked parent of a helper | `AGENT_REVOKED`; held payments rejected | `TestApprovals`, `TestDelegation` |
+| Revoked agent; revoked parent of a helper | `AGENT_REVOKED`, event only, nothing stored; held payments rejected | `TestApprovals`, `TestDelegation`, `TestRevokedRefusalsNotStored` |
+| A known agent floods a job with refusals | Each is stored until the job holds 10,000 decisions; then `HISTORY_FULL`, nothing stored, and approvals, `Close` and the refund still work | `TestHistoryFull` |
+| Replay an op whose record was compacted, with other terms | The receipt's result is returned; nothing moves | `TestCompactionKeepsReceipts` |
 | Helper over its limit while the job has room | `AGENT_LIMIT_EXCEEDED` | `TestDelegation` |
 | Spawn a helper bigger than the parent's room; delegate without permission | Panics | `z5_carve`, `z10_helper_no_delegate` |
 | Over a category budget | `CATEGORY_BUDGET_EXCEEDED` | `TestCategoryBudget` |

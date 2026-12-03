@@ -41,6 +41,20 @@ const (
 	ApprovalExpired    = "APPROVAL_EXPIRED"
 	JobClosedReason    = "JOB_CLOSED"
 	TooManyPending     = "TOO_MANY_PENDING"
+	HistoryFull        = "HISTORY_FULL"
+)
+
+// History limits. Each job keeps full records for its latest keepFull
+// decisions (plus every held payment); older ones shrink to an opReceipt.
+// A job stores at most maxDecisions decisions in all, which bounds its trees
+// and so the gas of every Pay. Unexported with no setter; tests lower them.
+var (
+	keepFull     = 100
+	maxDecisions = 10_000
+	// Stored refusals allowed per agent tree (an owner-added agent and its
+	// helpers), counted on the root; beyond it refusals are events only, so
+	// one agent cannot fill the job's history and lock the others out.
+	maxRefusals = 100
 )
 
 const (
@@ -88,8 +102,19 @@ type Job struct {
 	Ops        avl.Tree // agent/op -> seq
 	Pending    avl.Tree // padded seq -> true
 
-	Seq      uint64
-	Refusals int
+	Seq       uint64
+	Refusals  int
+	Compacted int // decisions whose full record was shrunk to an opReceipt
+}
+
+// opReceipt is what is kept of a compacted decision: enough to answer a
+// replay of its op and a seller's receipt check, so an op still pays at most
+// once. It is stored as a value in Ops, in place of the record's seq.
+type opReceipt struct {
+	State  string
+	Reason string
+	Payee  address
+	Amount int64
 }
 
 type Agent struct {
@@ -102,6 +127,7 @@ type Agent struct {
 	Revoked     bool
 	Label       string
 	Children    []address
+	Refused     int // on a root agent: stored refusals of its whole tree
 }
 
 type Payee struct {
@@ -189,12 +215,26 @@ func (j *Job) category(name string) *Category {
 	return v.(*Category)
 }
 
+// payment returns the full record of the agent's op, or nil if there is none
+// or it was compacted. Held payments are never compacted.
 func (j *Job) payment(agent address, op string) *Payment {
-	v := j.Ops.Get(opKey(agent, op))
-	if v == nil {
+	seq, ok := j.Ops.Get(opKey(agent, op)).(uint64)
+	if !ok {
 		return nil
 	}
-	return j.Payments.Get(pad(v.(uint64))).(*Payment)
+	return j.Payments.Get(pad(seq)).(*Payment)
+}
+
+// receipt returns what is known of the agent's op, full or compacted.
+func (j *Job) receipt(agent address, op string) (state, reason string, payee address, amount int64, ok bool) {
+	switch v := j.Ops.Get(opKey(agent, op)).(type) {
+	case uint64:
+		p := j.Payments.Get(pad(v)).(*Payment)
+		return p.State, p.Reason, p.Payee, p.Amount, true
+	case opReceipt:
+		return v.State, v.Reason, v.Payee, v.Amount, true
+	}
+	return "", "", "", 0, false
 }
 
 func opKey(agent address, op string) string { return agent.String() + "/" + op }
@@ -211,6 +251,14 @@ func (j *Job) revoked(a *Agent) bool {
 		a = j.agent(a.Parent)
 	}
 	return false
+}
+
+// root returns the owner-added agent at the top of a's tree.
+func (j *Job) root(a *Agent) *Agent {
+	for a.Parent != "" {
+		a = j.agent(a.Parent)
+	}
+	return a
 }
 
 // isAncestor reports whether anc is above a in the delegation tree.
@@ -241,6 +289,35 @@ func (j *Job) record(p *Payment) {
 	p.Seq = j.Seq
 	j.Payments.Set(pad(p.Seq), p)
 	j.Ops.Set(opKey(p.Agent, p.Op), p.Seq)
+	j.compact()
+}
+
+// compact shrinks the oldest decided record to an opReceipt once the job
+// keeps more than keepFull full records. It runs once per new record, so
+// the full records stay at keepFull (plus held ones). Held payments are
+// skipped: Approve, Reject, Expire and Close need their full record. At most
+// maxPending are held, so the scan is bounded.
+func (j *Job) compact() {
+	if j.Payments.Size() <= keepFull {
+		return
+	}
+	var key string
+	var old *Payment
+	j.Payments.Iterate("", "", func(k string, v any) bool {
+		if x := v.(*Payment); x.State != Pending {
+			key, old = k, x
+			return true
+		}
+		return false
+	})
+	if old == nil {
+		return
+	}
+	j.Payments.Remove(key)
+	j.Ops.Set(opKey(old.Agent, old.Op), opReceipt{
+		State: old.State, Reason: old.Reason, Payee: old.Payee, Amount: old.Amount,
+	})
+	j.Compacted++
 }
 
 // recent returns the window's spends as policy.Spend values, built in

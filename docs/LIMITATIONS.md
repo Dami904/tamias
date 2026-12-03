@@ -61,18 +61,26 @@ and no function can recover them.
 Every payment and every refusal, with its memo, amount, payee and reason, can be read by anyone through `Render` and
 `Receipt`. Do not put private data in memos or labels.
 
-**Refusals of strangers are events only.**
-A caller that is not an agent of the job is refused, but nothing is stored for it, so it cannot grow a job's state.
-Its refusal shows up only in the transaction's events, not on the job's page.
+**Refusals of strangers and revoked agents are events only.**
+A caller that is not an agent of the job, or whose agent (or an agent above it) was revoked, is refused, but nothing
+is stored for it, so it cannot grow a job's state. Its refusal shows up only in the transaction's events, not on the
+job's page.
 
-**Job history grows without limit.**
-Every paid or refused payment from a known agent is kept forever; nothing is pruned. A job's page shows only its
+**A job stores at most 10,000 decisions; older ones shrink to receipts.**
+A job keeps full records (memo, category, limit and what was left, block, time, approver) for its latest 100
+decisions and every held payment. Older decided ones shrink to a receipt: state, reason, payee and amount. A receipt
+still answers `Receipt` and replays, so an op still pays at most once, but its page only says it was compacted. Once a
+job has stored 10,000 decisions (paid, refused or held), `Pay` refuses with `HISTORY_FULL` as an event only and stores
+nothing; approvals, `Close` and the refund still work, and the owner opens a new job. A known agent can use up that
+room with refusals (each costs it a fee and storage) until the owner revokes it. A job's page shows only its
 latest 20 decisions; older ones are reachable one at a time at `job/<id>/pay/<seq>`. An agent's page
 (`agent/<addr>`) lists its latest 20 decisions found among each job's latest 200, so an agent that last acted long ago
 in a busy job may show none there. The home page lists every job with
 no paging, so it gets longer (and costlier to render) as jobs are opened.
 
-**Pay costs more gas as a job gets older (measured).**
+**Pay costs more gas as a job gets older (measured), up to the cap.**
+From the 101st decision on, each `Pay` also shrinks an old record (about 4-6M more gas, half the storage deposit; see
+API_NOTES). The figures below were measured before compaction existed:
 Each payment adds a node to two AVL trees (by sequence number and by op), and the store charges per object read and
 written, so `Pay` gas grows with the log of a job's history: about 1.4M more per doubling. Live window entries add a
 little on top (about 1.2M at 40 entries). Measured on a local gnodev chain (v1.8.0 gas prices), 3600 s window: 12.6M for the

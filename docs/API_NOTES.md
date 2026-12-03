@@ -168,3 +168,26 @@ The Onyx store prices: about 59K gas per object read, about 130K per object writ
   slice nor looping over it was the cost (removing each changed under 0.3M at 40 entries); loading and saving one
   object per entry was. Two `[]int64` lists cut the window's overhead at 40 entries from about 5.5M to about 1.2M.
 - Storage per payment is flat, about 5.8 KB.
+
+## History compaction: Pay gas and storage (local gnodev, v1.8.0 gas prices)
+
+Same probe as above (one job, one agent, 1000 ugnot per payment, no rate window), run twice on one in-memory `gnodev`
+chain setup: the committed realm before compaction, then the source with compaction (full records kept for the latest
+100 decisions; older ones shrink to a receipt). The second run may predate the per-agent-tree refusal budget added
+right after, which only touches the refusal path.
+
+| Payment # | Before: gas | Before: bytes stored | With compaction: gas | With compaction: bytes stored |
+|---|---|---|---|---|
+| 1 | 12,465,199 | 3,745 | 12,753,108 | 3,745 |
+| 100 | 20,400,917 | 5,786 | 20,689,089 | 5,786 |
+| 101 (first compaction) | 20,399,626 | 5,792 | 24,275,447 | 2,719 |
+| 201 | 21,456,905 | 5,792 | 27,129,453 | 2,690 |
+| 300 | 22,472,397 | 5,828 | 28,023,306 | 2,711 |
+
+- From the 101st payment on, each `Pay` stores about 2.7 KB net instead of 5.8 KB, because it frees an old record.
+  At 100 ugnot per byte that is about 0.31 GNOT less storage deposit locked per payment.
+- It costs about 4-6M more gas per `Pay` (about 0.005 GNOT at the fee floor): removing the old node and rewriting its
+  op entry.
+- With compaction the gas stays flat from about the 200th payment (27-28.7M across 201-300), since the payment tree
+  no longer grows. The op index still grows; at the 10,000-decision cap it is about 5 doublings deeper than at 300,
+  which by the earlier ~1.4M per doubling suggests about 35M (estimated, not measured). The live scripts ask for 40M.

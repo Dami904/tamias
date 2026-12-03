@@ -32,6 +32,12 @@ func Render(path string) string {
 				if v := j.Payments.Get(pad(seq)); v != nil {
 					return renderPayment(j, v.(*Payment))
 				}
+				if seq >= 1 && seq <= j.Seq {
+					return "# Decision #" + strconv.FormatUint(seq, 10) + " (compacted)\n\n[Job " + idStr(j.ID) +
+						"](:job/" + idStr(j.ID) + ")\n\nThis older decision was compacted to keep the job's history " +
+						"bounded. Its receipt (state, payee, amount) is kept and still answers replays: read it " +
+						"with `Receipt(job, agent, op)`.\n"
+				}
 			}
 		}
 	}
@@ -187,7 +193,16 @@ func renderJob(j *Job) string {
 			return false
 		})
 	}
-	b.WriteString("\n## Latest decisions\n\n| # | | Agent | Payee | Amount | Reason |\n|---|---|---|---|---|---|\n")
+	b.WriteString("\n## Latest decisions\n\n")
+	if j.Seq >= uint64(maxDecisions) {
+		b.WriteString("**" + HistoryFull + "**: this job has stored " + strconv.Itoa(maxDecisions) +
+			" decisions and takes no new payments. Its owner can still approve held payments and close it " +
+			"(the unspent deposit is refunded), then open a new job.\n\n")
+	}
+	if j.Compacted > 0 {
+		b.WriteString(strconv.Itoa(j.Compacted) + " older decisions compacted; receipts kept.\n\n")
+	}
+	b.WriteString("| # | | Agent | Payee | Amount | Reason |\n|---|---|---|---|---|---|\n")
 	n := 0
 	j.Payments.ReverseIterate("", "", func(_ string, v any) bool {
 		x := v.(*Payment)

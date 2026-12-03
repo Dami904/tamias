@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 111 passing" src="https://img.shields.io/badge/tests-111%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 118 passing" src="https://img.shields.io/badge/tests-118%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -30,7 +30,7 @@ which the proof below comes from. It is real chain state rendered by gnoweb, not
 
 | | |
 |---|---|
-| Tests | **111 passing**: 56 Gno (42 unit + 14 filetests), 55 TypeScript |
+| Tests | **118 passing**: 63 Gno (49 unit + 14 filetests), 55 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Who has paid through it on Onyx | a scripted agent and an MCP agent (gnomcp) on v3; a Gemini-driven agent on v1 |
 | Coins held vs owed, v3 | `Solvency()` → `(2000000, 2000000)` ugnot |
@@ -242,10 +242,11 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [params_test.gno](gno/p/policy/params_test.gno) | 4 | Rule validation, strict carving among siblings and depth |
 | [tamias_test.gno](gno/r/tamias/tamias_test.gno) | 23 | Pay and refusals, funding, approvals and expiry, delegation, pause and close, late approvals vs the window, solvency checks |
 | [attack_test.gno](gno/r/tamias/attack_test.gno) | 5 | Replay with different terms, `MaxInt64`/`MinInt64` amounts, Markdown injection in pages, bounded lists, junk denoms |
+| [history_test.gno](gno/r/tamias/history_test.gno) | 7 | Old records shrink to receipts that still answer replays; held payments are never compacted; the 10,000-decision cap; real reasons at the cap; per-agent-tree refusal budget; revoked agents not stored; Close after compaction |
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| **Total** | **111** | |
+| **Total** | **118** | |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -271,8 +272,12 @@ what it owes after their payment sequences (24 such checks), and the newer guard
   time, so approvals cannot be used to burst past the rate limit.
 - **Every comparison is `amount > limit - used`.** No sum is ever formed, so no amount, however large, can overflow
   its way past a limit (`TestHugeAmounts`).
-- **Bounded everything.** At most 64 held payments, 256 window entries and 10 approvers per job, so `Close`, `Pay` and
-  the refund can never run out of gas.
+- **Bounded everything.** At most 64 held payments, 256 window entries, 10 approvers and 10,000 decisions per job, so
+  `Close`, `Pay` and the refund can never run out of gas.
+- **Old records shrink to receipts; they are never deleted.** Deleting an old record would let its op pay again, so
+  beyond the latest 100 decisions a record shrinks to state, reason, payee and amount, which still answers replays and
+  `Receipt`. Held payments are never shrunk. Each owner-added agent's tree may store 100 refusals; past that its
+  refusals are events only, so one agent cannot fill a job's history and lock the others out.
 - **Helper limits are carved strictly.** An agent can create helpers, but their whole limit comes out of its own room
   at once, so the tree can never promise more than the parent had.
 - **The window is stored as two `[]int64`, not `[]struct`.** On Gno every struct in a slice is its own stored object;
@@ -305,18 +310,22 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 |---|---|
 | `:` (home) | Realm balance vs owed (solvent or not), totals (jobs, agent seats, decisions, refusals, GNOT paid), and every job |
 | `:job/<id>` | Rules, totals, agents, payees, categories, latest 20 decisions |
-| `:job/<id>/pay/<seq>` | One decision: op, agent, payee, amount, state, reason, limit and what was left, block, and all 12 checks with which passed, which failed and which never ran |
+| `:job/<id>/pay/<seq>` | One decision: op, agent, payee, amount, state, reason, limit and what was left, block, and all 12 checks with which passed, which failed and which never ran. An older decision past the latest 100 shows as compacted (its receipt is kept) |
 | `:agent/<addr>` | One agent's record across jobs: limits, spend, role, revoked or not, and its latest 20 decisions |
 
-The checks view and the agent page are in this repo's source and its tests; they are not yet on the deployed v3.
+The checks view, the agent page and history compaction (with its 10,000-decision cap) are in this repo's source and its
+tests; they are not yet on the deployed v3.
 
 ## Limitations
 
 - **Testnet only.** No mainnet deployment.
 - **GNOT only.** GRC20 tokens and other denominations are refused.
 - **Everything is public.** Memos, amounts, payees and reasons can be read by anyone; don't put private data in them.
-- **History is never pruned.** `Pay` gas grows with the log of a job's history: 12.6M for the 1st payment, 22.6M for
-  the 100th, 27.3M for the 256th (measured locally). The live scripts ask for 40M.
+- **A job holds at most 10,000 decisions.** Past that it refuses new payments with `HISTORY_FULL` and the owner opens a
+  new job (the refund still works). Records past the latest 100 keep only state, reason, payee and amount. Shrinking
+  them costs 4-6M more gas per `Pay` (about 28M at the 300th payment, measured locally) and halves the storage
+  deposit each payment locks. A known agent can spend its tree's 100 stored refusals; after that its refusals are
+  events only.
 - **The owner cannot be changed,** and only a user key (not a realm) can fund a job.
 - **Revoking an agent does not hand back its limit;** the owner raises the parent's limit instead.
 - **Tamias checks that a payment was allowed, not that the seller delivered.** There is no refund from a payee.
