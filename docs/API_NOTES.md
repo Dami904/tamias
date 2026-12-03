@@ -1,0 +1,42 @@
+# Onyx testnet: measured behavior
+
+Everything here was observed on `onyx-1` (RPC `https://rpc.onyx.testnets.gno.land:443`, Gno v1.8.0), not assumed.
+
+## Deploys
+
+- New packages are **parked as `inert`** until a package approver enables them
+  (`gnokey query vm/qpkgmeta_json -data <path>` shows `"status":"inert"`, then `"live"`).
+  Ours went live within minutes. Calls to a parked package fail with an internal error. Deploy early; never on submission day.
+- A realm that imports a parked package can itself be deployed; both went live together.
+- Fee floor: **1 ugnot per 1,000 gas wanted** (`insufficient fees` otherwise).
+- `maketx run` is not allowed; use `maketx call`.
+- The contributor agreement (`r/sys/cla`) is not enforced.
+
+## Deployed (2026-12-03)
+
+| Package | Height | Gas used |
+|---|---|---|
+| `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy` | 1595813 | 17,654,240 |
+| `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias` | 1595816 | 45,191,274 |
+
+## Smoke test (`scripts/live-smoke.sh`, job 1)
+
+| Step | Result | Gas used | Storage delta |
+|---|---|---|---|
+| OpenJob | id 1 | 7,157,843 | — |
+| Fund 3 GNOT | ok | 7,436,176 | 20 B |
+| AddAgent | ok | 7,299,273 | 2,719 B |
+| AddPayee | ok | 7,521,911 | 4,396 B |
+| Pay 0.2 GNOT | PAID | 13,217,082 | 4,606 B |
+| Same op again | PAID (replayed, nothing moved) | 5,675,432 | 0 |
+| Pay 1.5 GNOT | DENIED `PER_TX_CAP_EXCEEDED`, stored | 11,819,776 | 5,853 B |
+| Pay 0.6 GNOT | PENDING_APPROVAL | 14,500,597 | 7,336 B |
+| Owner Approve | PAID | 10,911,979 | −910 B |
+| Stranger pays | DENIED `AGENT_NOT_IN_JOB`, not stored | 10,123,500 | 0 |
+
+After the run: spent 0.8 GNOT, held 0, `Solvency()` owed 2.2 GNOT and the job page rendered via `vm/qrender`.
+A paying call costs about 0.015 GNOT in fees at the floor price plus its storage deposit.
+
+## Agent faucet
+
+`POST https://faucet-agent.onyx.testnets.gno.land/fund` with `{"address","chain_id":"onyx-1"}`: 50 GNOT, once per address per 24 h, no captcha.
