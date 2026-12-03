@@ -16,7 +16,7 @@ call() { # label key func [send] -- args...
   local args=(); for a in "$@"; do args+=(-args "$a"); done
   echo "=== $label"
   gnokey maketx call -pkgpath "$P" -func "$fn" ${send:+-send "$send"} "${args[@]}" \
-    -gas-fee 40000ugnot -gas-wanted 30000000 -broadcast -chainid "$C" -remote "$R" \
+    -gas-fee 40000ugnot -gas-wanted 40000000 -broadcast -chainid "$C" -remote "$R" \
     -home "$KR" -insecure-password-stdin "$key" < "$H/secrets/passphrase" 2>&1 \
     | grep -E '^\(|GAS USED|STORAGE DELTA|TX HASH|Data:|ERROR|panic' | head -6
 }

@@ -120,3 +120,25 @@ died on a hung model call after buying the joke (100000); that call came before 
 
 `Remaining` then read 200000. Every result is wrapped as `untrusted_content` and says which key signed. The skill file
 is [skill/tamias/SKILL.md](../skill/tamias/SKILL.md).
+
+## Pay gas versus job history (local gnodev, v1.8.0 gas prices)
+
+Measured with a throwaway key on an in-memory `gnodev` chain: one job, one agent, 1000 ugnot per payment.
+The Onyx store prices: about 59K gas per object read, about 130K per object written (24K flat x ~5.4 tree writes),
+14-17 gas per byte. **Every struct inside a slice is its own stored object**, so cost follows object count, not bytes.
+
+| Payment # | No window | 3600 s window, structs (v2) | 3600 s window, int64 lists (source) |
+|---|---|---|---|
+| 1 | 12,392,148 | 12,554,063 | 12,617,860 |
+| 10 | 16,613,241 | 18,085,385 | 17,189,249 |
+| 20 | 17,141,506 | 19,970,539 | 17,908,842 |
+| 40 | 19,248,384 | 24,796,368 | 20,398,901 |
+| 100 | — | — | 22,626,721 |
+| 256 (window full) | — | — | 27,257,720 |
+| 257 (`RATE_LIMITED`, recorded) | — | — | 25,157,880 |
+
+- Without a window, gas rises in steps as the two AVL trees (`Payments` by sequence, `Ops` by agent/op) get deeper.
+- With the window stored as `[]policy.Spend`, each live entry added about 120K gas per payment: neither copying the
+  slice nor looping over it was the cost (removing each changed under 0.3M at 40 entries); loading and saving one
+  object per entry was. Two `[]int64` lists cut the window's overhead at 40 entries from about 5.5M to about 1.2M.
+- Storage per payment is flat, about 5.8 KB.
