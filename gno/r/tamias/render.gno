@@ -108,10 +108,10 @@ func renderHome() string {
 		b.WriteString("No jobs yet.\n")
 		return b.String()
 	}
-	b.WriteString("| Job | Title | Status | Budget | Spent | Refusals |\n|---|---|---|---|---|---|\n")
+	b.WriteString("| Job | Title | Owner | Status | Budget | Spent | Refusals |\n|---|---|---|---|---|---|---|\n")
 	jobs.ReverseIterate("", "", func(_ string, v any) bool {
 		j := v.(*Job)
-		b.WriteString("| [" + idStr(j.ID) + "](:job/" + idStr(j.ID) + ") | " + esc(j.Title) + " | " + j.Status +
+		b.WriteString("| [" + idStr(j.ID) + "](:job/" + idStr(j.ID) + ") | " + esc(j.Title) + " | `" + short(j.Owner) + "` | " + j.Status +
 			" | " + gnot(j.Params.Budget) + " | " + gnot(j.Spent) + " | " + strconv.Itoa(j.Refusals) + " |\n")
 		return false
 	})

@@ -140,7 +140,11 @@ func TestPayAndRefusals(cur realm, t *testing.T) {
 	if Remaining(id, bot) != 999 {
 		t.Fatalf("remaining %d", Remaining(id, bot))
 	}
-	if getJob(id).Refusals != 7 {
+	// A stranger's refusal is an event only: no stored record.
+	if st, _, _ := Receipt(id, stranger, "op-9"); st != "" {
+		t.Fatalf("stranger refusal was stored: %s", st)
+	}
+	if getJob(id).Refusals != 6 {
 		t.Fatalf("refusals %d", getJob(id).Refusals)
 	}
 	solvent(t, id)
@@ -484,4 +488,88 @@ func TestRender(cur realm, t *testing.T) {
 	if !strings.Contains(one, policy.PayeeNotAllowed) {
 		t.Fatalf("decision page:\n%s", one)
 	}
+}
+
+// Held payments are capped, so Close always fits in one transaction and the
+// owner's refund can never be locked by a flood of tiny held payments.
+func TestPendingCapKeepsCloseBounded(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "flood", 100_000, 0, 0, 0, 0, "always", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	for i := 0; i < maxPending; i++ {
+		s, r := Pay(cross(cur), id, "f-"+idStr(uint64(i)), shop, 1, "")
+		expect(t, "flood", s, r, Pending, "")
+	}
+	s, r := Pay(cross(cur), id, "f-over", shop, 1, "")
+	expect(t, "over the cap", s, r, Denied, TooManyPending)
+	if Remaining(id, bot) != 100_000-maxPending {
+		t.Fatalf("cap refusal must not reserve: %d", Remaining(id, bot))
+	}
+	ownerBefore := balance(owner)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Close(cross(cur), id)
+	if got := balance(owner) - ownerBefore; got != 100_000 {
+		t.Fatalf("refund %d", got)
+	}
+	if _, _, res, _ := Totals(id); res != 0 {
+		t.Fatalf("reserved after close: %d", res)
+	}
+	solvent(t, id)
+}
+
+// Re-adding a payee with a new category voids older held payments to it.
+func TestPayeeChangeVoidsHeld(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "payee change", 10_000, 0, 0, 0, 0, "always", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "a", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "h", shop, 100, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	RemovePayee(cross(cur), id, shop)
+	AddPayee(cross(cur), id, shop, "b", "")
+	s, r := Approve(cross(cur), id, bot, "h")
+	expect(t, "revived payee", s, r, Rejected, StalePolicy)
+	solvent(t, id)
+}
+
+// Changing the window length clears it, and releasing an aged-out
+// reservation never removes a different live spend.
+func TestWindowChangesAndAgedRelease(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "window", 100_000, 0, 1_000, 60, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "held", shop, 600, "") // held, counts in the window
+	testing.SkipHeights(13)                    // 65 s: its window entry aged out
+	s, r := Pay(cross(cur), id, "live", shop, 400, "")
+	expect(t, "live spend", s, r, Paid, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Reject(cross(cur), id, bot, "held")
+	if n := len(getJob(id).Recent); n != 1 {
+		t.Fatalf("live spend lost from the window: %d entries", n)
+	}
+	SetParams(cross(cur), id, 100_000, 0, 1_000, 120, 0, "above", 500)
+	if n := len(getJob(id).Recent); n != 0 {
+		t.Fatalf("window not cleared on length change: %d", n)
+	}
+	solvent(t, id)
 }

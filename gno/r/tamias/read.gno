@@ -16,8 +16,9 @@ func init() {
 
 // Receipt is what a seller checks before serving: the state of the payment
 // that agent made with op, who it paid and how much. state is "" when there
-// is no such payment. Sellers must also check that payee is themselves and
-// amount is their price, and use each op once.
+// is no such payment. A seller must serve only when state is exactly "PAID",
+// payee is itself and amount is its price, and must accept each op once.
+// Denied and pending payments also return a payee and amount.
 func Receipt(id uint64, agent address, op string) (state string, payee address, amount int64) {
 	j := getJob(id)
 	if j == nil {

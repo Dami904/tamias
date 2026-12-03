@@ -78,7 +78,12 @@ func SetParams(cur realm, id uint64, budget, perTxCap, windowMax, windowSecs int
 	j := mustJob(id)
 	mustOwner(j, caller)
 	mustOpen(j)
-	j.Params = params(budget, perTxCap, windowMax, windowSecs, windowCount, approvalMode, threshold)
+	np := params(budget, perTxCap, windowMax, windowSecs, windowCount, approvalMode, threshold)
+	if np.WindowSecs != j.Params.WindowSecs {
+		// Entries kept under the old length mean something else now.
+		j.Recent = nil
+	}
+	j.Params = np
 	j.PolicyVersion++
 	chain.Emit("ParamsSet", "job", idStr(id), "version", strconv.FormatUint(j.PolicyVersion, 10))
 }
@@ -175,6 +180,11 @@ func AddPayee(cur realm, id uint64, payee address, category, label string) {
 		if j.category(category) == nil {
 			j.Categories.Set(category, &Category{Name: category})
 		}
+	}
+	if j.payee(payee) != nil {
+		// Reviving or recategorising a payee is a rule change: held
+		// payments made under the old rules can no longer be approved.
+		j.PolicyVersion++
 	}
 	j.Payees.Set(payee.String(), &Payee{Addr: payee, Category: category, Label: label})
 	chain.Emit("PayeeAdded", "job", idStr(id), "payee", payee.String(), "category", category)

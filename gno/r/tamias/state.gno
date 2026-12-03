@@ -40,12 +40,14 @@ const (
 	RejectedByApprover = "REJECTED_BY_APPROVER"
 	ApprovalExpired    = "APPROVAL_EXPIRED"
 	JobClosedReason    = "JOB_CLOSED"
+	TooManyPending     = "TOO_MANY_PENDING"
 )
 
 const (
 	maxText             = 64
 	maxMemo             = 140
 	maxApprovers        = 10
+	maxPending          = 64 // bounds the work Close does, so a refund can never run out of gas
 	defaultApprovalSecs = 24 * 60 * 60
 	minApprovalSecs     = 60
 	maxApprovalSecs     = 30 * 24 * 60 * 60

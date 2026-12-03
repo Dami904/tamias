@@ -63,6 +63,16 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 	}
 
 	d := policy.Evaluate(req)
+	if ag == nil {
+		// Strangers are refused without a stored record, so they cannot
+		// grow a job's state or bury its real decisions. The event is kept.
+		chain.Emit("Refused", "job", idStr(id), "agent", caller.String(), "reason", d.Reason)
+		return Denied, d.Reason
+	}
+	hold := d.OK() && policy.NeedsApproval(j.Params.ApprovalMode, j.Params.Threshold, amount)
+	if hold && j.Pending.Size() >= maxPending {
+		d = policy.Decision{Reason: TooManyPending, Max: maxPending, Left: 0}
+	}
 	if !d.OK() {
 		p.State, p.Reason, p.Max, p.Left = Denied, d.Reason, d.Max, d.Left
 		j.record(p)
@@ -81,7 +91,7 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 		j.Recent = append(j.Recent, policy.Spend{At: now, Amount: amount})
 	}
 
-	if policy.NeedsApproval(j.Params.ApprovalMode, j.Params.Threshold, amount) {
+	if hold {
 		j.Reserved += amount
 		p.State = Pending
 		p.ExpiresAt = now + j.ApprovalSecs
@@ -192,7 +202,10 @@ func release(j *Job, p *Payment, state, reason string, by address, now int64) {
 	if c := j.category(p.Category); c != nil {
 		c.Lim.Used -= p.Amount
 	}
-	if j.Params.WindowSecs > 0 {
+	// Only touch the window if this reservation's entry is still live. Once
+	// it has aged out, every entry with the same time has too, so Release
+	// can never remove a different spend by mistake.
+	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs {
 		j.Recent, _ = policy.Release(j.Recent, p.At, p.Amount)
 	}
 	j.Pending.Remove(pad(p.Seq))
