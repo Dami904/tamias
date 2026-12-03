@@ -33,6 +33,11 @@ Both were inert for about a minute, then live. The smoke test on v2 job 1 gave t
 with gas within 1% of v1 (Pay 13,253,334; Approve 12,101,084). `Solvency` owed 2,200,000 after it. A scripted operator
 purchase (joke, 100000 ugnot) then went PAID and served through the Tavern Shop pointed at v2.
 
+## v1 retired: job 1 closed (height 1597150)
+
+`Close(1)` on v1 used 7,129,678 gas. `Totals(1)`: deposited 3,000,000, spent 1,700,000, refunded 1,300,000, reserved 0.
+The owner's balance rose by 1,260,000 (the refund minus the 40,000 fee). v1 `Solvency()` is now balance 0, owed 0.
+
 ## Smoke test (`scripts/live-smoke.sh`, job 1, v1)
 
 | Step | Result | Gas used | Storage delta |
