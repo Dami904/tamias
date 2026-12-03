@@ -1,0 +1,487 @@
+package tamias
+
+import (
+	"chain"
+	"chain/banker"
+	"strings"
+	"testing"
+	"time"
+
+	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy"
+	"gno.land/p/nt/testutils/v0"
+)
+
+const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias"
+
+var (
+	self     = chain.PackageAddress(pkgPath)
+	owner    = testutils.TestAddress("owner")
+	bot      = testutils.TestAddress("bot")
+	helper   = testutils.TestAddress("helper")
+	shop     = testutils.TestAddress("shop")
+	shop2    = testutils.TestAddress("shop2")
+	stranger = testutils.TestAddress("stranger")
+	judge    = testutils.TestAddress("judge")
+)
+
+// prepareFund makes the next Fund call look like a MsgCall sending amount.
+// The caller must already be set in the test itself: testing.SetRealm only
+// applies to the frame that calls it.
+func prepareFund(amount int64) {
+	testing.IssueCoins(self, chain.Coins{{"ugnot", amount}})
+	testing.SetOriginSend(chain.Coins{{"ugnot", amount}})
+}
+
+func balance(a address) int64 { return banker.NewReadonlyBanker().GetCoins(a).AmountOf("ugnot") }
+
+// solvent is the invariant every test ends with: the realm holds at least
+// what it owes, and every job's books add up.
+//
+// The gno test runner resets coin balances at the start of each test
+// function but keeps realm state, so the balance is compared only with
+// what jobs opened in this test (ids >= from) owe.
+func solvent(t *testing.T, from uint64) {
+	bal, _ := Solvency()
+	var owed int64
+	jobs.Iterate(pad(from), "", func(_ string, v any) bool {
+		owed += v.(*Job).owed()
+		return false
+	})
+	if bal < owed {
+		t.Fatalf("INSOLVENT: balance %d < owed %d", bal, owed)
+	}
+	jobs.Iterate("", "", func(_ string, v any) bool {
+		j := v.(*Job)
+		if j.Spent+j.Reserved > j.Deposited || j.Spent < 0 || j.Reserved < 0 {
+			t.Fatalf("job %d books: spent %d reserved %d deposited %d", j.ID, j.Spent, j.Reserved, j.Deposited)
+		}
+		j.Agents.Iterate("", "", func(_ string, a any) bool {
+			ag := a.(*Agent)
+			if ag.Lim.Used > ag.Lim.Max || ag.Lim.Used < 0 {
+				t.Fatalf("agent %s used %d of %d", ag.Addr, ag.Lim.Used, ag.Lim.Max)
+			}
+			return false
+		})
+		return false
+	})
+}
+
+func expect(t *testing.T, what, state, reason, wantState, wantReason string) {
+	t.Helper()
+	if state != wantState || reason != wantReason {
+		t.Fatalf("%s: got %s/%s, want %s/%s", what, state, reason, wantState, wantReason)
+	}
+}
+
+func TestPayAndRefusals(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "research run", 10_000, 3_000, 0, 0, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(8_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 5_000, false, "bot")
+	AddPayee(cross(cur), id, shop, "data", "Tavern Shop")
+
+	before := balance(shop)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "op-1", shop, 1_000, "a joke")
+	expect(t, "pay", s, r, Paid, "")
+	if got := balance(shop) - before; got != 1_000 {
+		t.Fatalf("shop received %d", got)
+	}
+
+	// Replay: same agent and op return the first result and pay nothing.
+	s, r = Pay(cross(cur), id, "op-1", shop, 1_000, "a joke")
+	expect(t, "replay", s, r, Paid, "")
+	if got := balance(shop) - before; got != 1_000 {
+		t.Fatalf("replay paid again: shop received %d", got)
+	}
+
+	// Receipt, as a seller would check it.
+	st, to, amt := Receipt(id, bot, "op-1")
+	if st != Paid || to != shop || amt != 1_000 {
+		t.Fatalf("receipt %s %s %d", st, to, amt)
+	}
+
+	s, r = Pay(cross(cur), id, "op-2", shop2, 10, "")
+	expect(t, "unknown payee", s, r, Denied, policy.PayeeNotAllowed)
+	s, r = Pay(cross(cur), id, "op-3", self, 10, "")
+	expect(t, "realm as payee", s, r, Denied, policy.PayeeNotAllowed)
+	s, r = Pay(cross(cur), id, "op-4", shop, 3_001, "")
+	expect(t, "per-payment cap", s, r, Denied, policy.PerTxCapExceeded)
+	s, r = Pay(cross(cur), id, "op-5", shop, 0, "")
+	expect(t, "zero", s, r, Denied, policy.InvalidAmount)
+	s, r = Pay(cross(cur), id, "op-6", shop, -5, "")
+	expect(t, "negative", s, r, Denied, policy.InvalidAmount)
+
+	// Spend up to the agent limit, then one more.
+	s, r = Pay(cross(cur), id, "op-7", shop, 3_000, "")
+	expect(t, "op-7", s, r, Paid, "")
+	s, r = Pay(cross(cur), id, "op-8", shop, 1_001, "")
+	expect(t, "agent limit", s, r, Denied, policy.AgentLimitExceeded)
+
+	// Bursar F-04: the refusal explains itself.
+	p := getJob(id).payment(bot, "op-8")
+	if p.Max != 5_000 || p.Left != 1_000 || p.Amount != 1_001 || p.Payee != shop {
+		t.Fatalf("refusal record: %+v", p)
+	}
+
+	// A stranger is refused and recorded under its own op namespace, so it
+	// cannot squat the bot's next op id.
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	s, r = Pay(cross(cur), id, "op-9", shop, 1, "")
+	expect(t, "stranger", s, r, Denied, policy.AgentNotInJob)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "op-9", shop, 1, "")
+	expect(t, "bot's own op-9", s, r, Paid, "")
+
+	if Remaining(id, bot) != 999 {
+		t.Fatalf("remaining %d", Remaining(id, bot))
+	}
+	if getJob(id).Refusals != 7 {
+		t.Fatalf("refusals %d", getJob(id).Refusals)
+	}
+	solvent(t, id)
+}
+
+func TestFundingAndBudget(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "small", 1_000, 0, 0, 0, 0, "never", 0, 0)
+	AddAgent(cross(cur), id, bot, 1_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "a", shop, 1, "")
+	expect(t, "nothing deposited", s, r, Denied, policy.JobUnderfunded)
+
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(600)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "b", shop, 601, "")
+	expect(t, "underfunded", s, r, Denied, policy.JobUnderfunded)
+	s, r = Pay(cross(cur), id, "c", shop, 600, "")
+	expect(t, "exact deposit", s, r, Paid, "")
+
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(5_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	// A second agent with room of its own still cannot pass the job budget.
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, helper, 1_000, false, "")
+	testing.SetRealm(testing.NewUserRealm(helper))
+	s, r = Pay(cross(cur), id, "d", shop, 401, "")
+	expect(t, "budget", s, r, Denied, policy.JobBudgetExceeded)
+	s, r = Pay(cross(cur), id, "e", shop, 400, "")
+	expect(t, "rest of budget", s, r, Paid, "")
+	solvent(t, id)
+}
+
+// Coins sent to the realm outside Fund are never credited to a job
+// (Bursar F-01).
+func TestStrayCoinsNotCredited(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "stray", 1_000, 0, 0, 0, 0, "never", 0, 0)
+	if realmAddr != self {
+		t.Fatalf("realm address %s, want %s", realmAddr, self)
+	}
+	balBefore, owedBefore := Solvency()
+	testing.IssueCoins(self, chain.Coins{{"ugnot", 777}})
+	bal, owed := Solvency()
+	if bal-balBefore != 777 || owed != owedBefore {
+		t.Fatalf("stray coins changed what is owed: %d -> %d", owedBefore, owed)
+	}
+	if d, _, _, _ := Totals(id); d != 0 {
+		t.Fatalf("stray coins credited: %d", d)
+	}
+	solvent(t, id)
+}
+
+func TestCategoryBudget(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "cats", 10_000, 0, 0, 0, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "images", "")
+	AddPayee(cross(cur), id, shop2, "reports", "")
+	SetCategory(cross(cur), id, "images", 500)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "a", shop, 400, "")
+	expect(t, "in category", s, r, Paid, "")
+	s, r = Pay(cross(cur), id, "b", shop, 101, "")
+	expect(t, "over category", s, r, Denied, policy.CategoryBudgetExceeded)
+	s, r = Pay(cross(cur), id, "c", shop2, 2_000, "")
+	expect(t, "other category", s, r, Paid, "")
+	solvent(t, id)
+}
+
+func TestRateWindow(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "rate", 100_000, 2_000, 2_000, 60, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 100_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "a", shop, 1_500, "")
+	expect(t, "first", s, r, Paid, "")
+	testing.SkipHeights(11) // 55 s later: still inside the window
+	s, r = Pay(cross(cur), id, "b", shop, 600, "")
+	expect(t, "burst", s, r, Denied, policy.RateLimited)
+	testing.SkipHeights(1) // 60 s after the first payment: it has aged out
+	s, r = Pay(cross(cur), id, "c", shop, 2_000, "")
+	expect(t, "after window", s, r, Paid, "")
+	solvent(t, id)
+}
+
+func TestApprovals(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "approvals", 100_000, 0, 0, 0, 0, "above", 500, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(100_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	AddApprover(cross(cur), id, judge)
+
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "small", shop, 500, "")
+	expect(t, "at threshold", s, r, Paid, "")
+
+	before := balance(shop)
+	s, r = Pay(cross(cur), id, "big", shop, 800, "")
+	expect(t, "held", s, r, Pending, "")
+	if balance(shop) != before {
+		t.Fatal("held payment moved coins")
+	}
+	if _, _, res, _ := Totals(id); res != 800 {
+		t.Fatalf("reserved %d", res)
+	}
+	if Remaining(id, bot) != 10_000-500-800 {
+		t.Fatalf("reservation not counted: %d", Remaining(id, bot))
+	}
+	testing.SetRealm(testing.NewUserRealm(judge))
+	s, r = Approve(cross(cur), id, bot, "big")
+	expect(t, "approve", s, r, Paid, "")
+	if balance(shop)-before != 800 {
+		t.Fatal("approval did not pay")
+	}
+
+	// Reject gives the room back.
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "big2", shop, 900, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Reject(cross(cur), id, bot, "big2")
+	if Remaining(id, bot) != 10_000-500-800 {
+		t.Fatalf("reject did not release: %d", Remaining(id, bot))
+	}
+	if st, _, _ := Receipt(id, bot, "big2"); st != Rejected {
+		t.Fatalf("state %s", st)
+	}
+
+	// A rule change voids older pending approvals.
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "big3", shop, 900, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	SetParams(cross(cur), id, 100_000, 0, 0, 0, 0, "above", 500)
+	s, r = Approve(cross(cur), id, bot, "big3")
+	expect(t, "stale", s, r, Rejected, StalePolicy)
+
+	// Revoking the agent blocks approval of what it asked for.
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "big4", shop, 900, "")
+	testing.SetRealm(testing.NewUserRealm(owner))
+	RevokeAgent(cross(cur), id, bot)
+	s, r = Approve(cross(cur), id, bot, "big4")
+	expect(t, "revoked", s, r, Rejected, policy.AgentRevoked)
+	if _, _, res, _ := Totals(id); res != 0 {
+		t.Fatalf("reservations left: %d", res)
+	}
+	solvent(t, id)
+}
+
+func TestApprovalExpiry(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "expiry", 10_000, 0, 1_000, 3_600, 0, "always", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "x", shop, 1_000, "")
+	expect(t, "held", s, r, Pending, "")
+	s, r = Pay(cross(cur), id, "y", shop, 1, "")
+	expect(t, "window holds the reservation", s, r, Denied, policy.RateLimited)
+
+	testing.SkipHeights(defaultApprovalSecs/5 + 1)
+	testing.SetRealm(testing.NewUserRealm(stranger)) // anyone may expire it
+	Expire(cross(cur), id, bot, "x")
+	if st, _, _ := Receipt(id, bot, "x"); st != Expired {
+		t.Fatalf("state %s", st)
+	}
+	if Remaining(id, bot) != 10_000 {
+		t.Fatalf("expiry did not release: %d", Remaining(id, bot))
+	}
+	solvent(t, id)
+}
+
+// A realm, such as a DAO or multisig, can approve.
+func TestRealmApprover(cur realm, t *testing.T) {
+	const daoPath = "gno.land/r/demo/somedao"
+	dao := chain.PackageAddress(daoPath)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "dao", 10_000, 0, 0, 0, 0, "always", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	AddApprover(cross(cur), id, dao)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "p", shop, 2_000, "")
+	testing.SetRealm(testing.NewCodeRealm(daoPath))
+	s, r := Approve(cross(cur), id, bot, "p")
+	expect(t, "dao approve", s, r, Paid, "")
+	if p := getJob(id).payment(bot, "p"); p.DecidedBy != dao {
+		t.Fatalf("decided by %s", p.DecidedBy)
+	}
+	solvent(t, id)
+}
+
+func TestDelegation(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "tree", 10_000, 0, 0, 0, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 1_000, true, "lead")
+	AddPayee(cross(cur), id, shop, "", "")
+
+	testing.SetRealm(testing.NewUserRealm(bot))
+	SpawnHelper(cross(cur), id, helper, 600, false, "sub")
+	if Remaining(id, bot) != 400 {
+		t.Fatalf("carve: lead has %d", Remaining(id, bot))
+	}
+	s, r := Pay(cross(cur), id, "lead-1", shop, 401, "")
+	expect(t, "lead over its share", s, r, Denied, policy.AgentLimitExceeded)
+
+	testing.SetRealm(testing.NewUserRealm(helper))
+	s, r = Pay(cross(cur), id, "h-1", shop, 600, "")
+	expect(t, "helper", s, r, Paid, "")
+	s, r = Pay(cross(cur), id, "h-2", shop, 1, "")
+	expect(t, "helper limit", s, r, Denied, policy.AgentLimitExceeded)
+
+	// Revoking the parent stops the helper too.
+	testing.SetRealm(testing.NewUserRealm(owner))
+	SetAgentLimit(cross(cur), id, bot, 2_000)
+	RevokeAgent(cross(cur), id, bot)
+	testing.SetRealm(testing.NewUserRealm(helper))
+	s, r = Pay(cross(cur), id, "h-3", shop, 1, "")
+	expect(t, "parent revoked", s, r, Denied, policy.AgentRevoked)
+	if Remaining(id, helper) != 0 {
+		t.Fatal("revoked helper shows room")
+	}
+	solvent(t, id)
+}
+
+func TestPauseAndClose(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "close", 10_000, 0, 0, 0, 0, "above", 1_000, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "a", shop, 1_000, "")
+	Pay(cross(cur), id, "held", shop, 3_000, "")
+
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Pause(cross(cur), id)
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "b", shop, 1, "")
+	expect(t, "paused", s, r, Denied, policy.JobNotActive)
+
+	ownerBefore := balance(owner)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	Close(cross(cur), id) // works while paused, rejects the held payment
+	if got := balance(owner) - ownerBefore; got != 9_000 {
+		t.Fatalf("refund %d, want 9000", got)
+	}
+	if st, _, _ := Receipt(id, bot, "held"); st != Rejected {
+		t.Fatalf("held payment state %s", st)
+	}
+	dep, spent, res, ref := Totals(id)
+	if dep != 10_000 || spent != 1_000 || res != 0 || ref != 9_000 {
+		t.Fatalf("totals %d %d %d %d", dep, spent, res, ref)
+	}
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r = Pay(cross(cur), id, "c", shop, 1, "")
+	expect(t, "closed", s, r, Denied, policy.JobNotActive)
+	solvent(t, id)
+}
+
+func TestJobExpiry(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	now := time.Now().Unix()
+	id := OpenJob(cross(cur), "deadline", 10_000, 0, 0, 0, 0, "never", 0, now+50)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 10_000, false, "")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	s, r := Pay(cross(cur), id, "a", shop, 1, "")
+	expect(t, "before", s, r, Paid, "")
+	testing.SkipHeights(10) // 50 s: exactly at the deadline
+	s, r = Pay(cross(cur), id, "b", shop, 1, "")
+	expect(t, "at deadline", s, r, Denied, policy.JobExpired)
+	solvent(t, id)
+}
+
+func TestRender(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "*bold* [link](http://x) | pipe", 1_000, 0, 0, 0, 0, "never", 0, 0)
+	home := Render("")
+	if !strings.Contains(home, "# Tamias") || !strings.Contains(home, "Realm balance") {
+		t.Fatalf("home:\n%s", home)
+	}
+	page := Render("job/" + idStr(id))
+	if strings.Contains(page, "[link](http") || strings.Contains(page, "*bold*") {
+		t.Fatalf("title not escaped:\n%s", page)
+	}
+	if !strings.Contains(Render("job/999999"), "Not found") || !strings.Contains(Render("../../x"), "Not found") {
+		t.Fatal("bad paths must render Not found")
+	}
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 1_000, false, "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	Pay(cross(cur), id, "r1", shop, 5, "")
+	one := Render("job/" + idStr(id) + "/pay/1")
+	if !strings.Contains(one, policy.PayeeNotAllowed) {
+		t.Fatalf("decision page:\n%s", one)
+	}
+}

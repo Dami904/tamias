@@ -93,4 +93,13 @@ func TestWindowFor(t *testing.T) {
 	if w.Max != 300 || w.Secs != 3600 || w.MaxCount != 10 || len(w.Recent) != 1 {
 		t.Fatalf("%+v", w)
 	}
+	p := good()
+	p.WindowCount = 0
+	if w := WindowFor(p, nil); w.MaxCount != MaxWindowCount {
+		t.Fatalf("no count set: got %d, want the ceiling", w.MaxCount)
+	}
+	p.WindowMax, p.WindowSecs = 0, 0
+	if w := WindowFor(p, nil); w.Active() {
+		t.Fatal("no window must stay off")
+	}
 }

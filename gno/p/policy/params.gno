@@ -45,8 +45,14 @@ func ValidateParams(p Params) string {
 }
 
 // WindowFor builds the rate window for a job's params and recent spends.
+// A window with no count limit still gets MaxWindowCount, so the list of
+// recent spends a realm keeps is always bounded.
 func WindowFor(p Params, recent []Spend) Window {
-	return Window{Max: p.WindowMax, Secs: p.WindowSecs, MaxCount: p.WindowCount, Recent: recent}
+	count := p.WindowCount
+	if p.WindowSecs > 0 && count == 0 {
+		count = MaxWindowCount
+	}
+	return Window{Max: p.WindowMax, Secs: p.WindowSecs, MaxCount: count, Recent: recent}
 }
 
 // Carve checks that a helper's limit fits in what its parent has not yet
