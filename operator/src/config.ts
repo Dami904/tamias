@@ -53,7 +53,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxPrice: BigInt(env.OPERATOR_MAX_PRICE_UGNOT ?? "600000"),
     journalFile: env.OPERATOR_JOURNAL ?? resolve(repoRoot, "operator", "data", "journal.json"),
     geminiKey: env.GEMINI_API_KEY || undefined,
-    geminiModel: env.GEMINI_MODEL ?? "gemini-2.5-flash",
+    geminiModel: env.GEMINI_MODEL ?? "gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-latest",
     maxSteps: Number(env.OPERATOR_MAX_STEPS ?? 16),
   };
 }

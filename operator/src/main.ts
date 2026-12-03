@@ -2,6 +2,8 @@
 //   pnpm --filter @tamias/operator dev "Buy me a joke and a rumour from http://localhost:8787"
 //   pnpm --filter @tamias/operator dev --scripted joke,rumour
 // GEMINI_API_KEY must be set in the environment for the model mode.
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { type Event, SYSTEM, runAgent, runScripted } from "./agent.js";
 import { commandSigner, rpcReader } from "./chain.js";
 import { loadConfig } from "./config.js";
@@ -9,6 +11,11 @@ import { Journal } from "./journal.js";
 import { GeminiModel } from "./llm.js";
 import { ShopClient } from "./shop.js";
 import { Tools, declarations } from "./tools.js";
+
+// Load the repo's .env (gitignored) if present, e.g. GEMINI_API_KEY.
+// Variables already set in the environment win.
+const envFile = fileURLToPath(new URL("../../.env", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const cfg = loadConfig();
 const tools = new Tools({

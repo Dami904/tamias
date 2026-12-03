@@ -11,7 +11,7 @@ import { runAgent, runScripted } from "../src/agent.js";
 import { type PayOutcome, type Signer, parsePayOutput } from "../src/chain.js";
 import type { Config } from "../src/config.js";
 import { Journal } from "../src/journal.js";
-import type { Content, Model } from "../src/llm.js";
+import { type Content, GeminiModel, type Model } from "../src/llm.js";
 import { ShopClient } from "../src/shop.js";
 import { Tools } from "../src/tools.js";
 
@@ -234,6 +234,30 @@ describe("agent loop", () => {
     const { tools } = makeTools();
     const loop = new ScriptModel(Array.from({ length: 50 }, () => () => call("remaining_budget", {})));
     expect(await runAgent("x", loop, tools, 3)).toMatch(/Stopped after 3 steps/);
+  });
+});
+
+describe("GeminiModel", () => {
+  const ok = { candidates: [{ content: { parts: [{ text: "hi" }] } }] };
+  it("retries timeouts, then falls back to the next model", async () => {
+    const urls: string[] = [];
+    const fake = (async (url: string) => {
+      urls.push(url);
+      if (url.includes("busy-model")) {
+        if (urls.length === 1) throw new DOMException("t", "TimeoutError");
+        return new Response("{}", { status: 503 });
+      }
+      return new Response(JSON.stringify(ok), { status: 200 });
+    }) as unknown as typeof fetch;
+    const m = new GeminiModel("k", "busy-model, spare-model", "sys", [], fake, 0);
+    expect(await m.step([])).toEqual({ role: "model", parts: [{ text: "hi" }] });
+    expect(urls.filter((u) => u.includes("busy-model"))).toHaveLength(5);
+    expect(urls.at(-1)).toContain("spare-model");
+  });
+  it("does not fall back on a client error", async () => {
+    const fake = (async () => new Response("bad", { status: 400 })) as unknown as typeof fetch;
+    const m = new GeminiModel("k", "a,b", "sys", [], fake, 0);
+    await expect(m.step([])).rejects.toThrow(/gemini status 400/);
   });
 });
 

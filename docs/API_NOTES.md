@@ -60,3 +60,14 @@ Notes from the run:
 
 `remaining_budget` → 850000 ugnot · `get_offer` joke → op `shop-joke-a10d146d12e764d1`, 100000 ugnot · `pay` → PAID on Onyx · `claim` → served.
 The model-driven mode (Gemini) uses the same tools; the claim token stays in `operator/data/journal.json` and never reaches the model.
+
+## Gemini-driven run (Dec 3 2026, job 1, `gemini-3.1-flash-lite`)
+
+Goal: "Buy a joke and a rumour from the Tavern Shop, and the market report too if the budget allows."
+`remaining_budget` 650000 → joke PAID + served (100000) → rumour PAID + served (250000) → `remaining_budget` 300000.
+The model skipped the 600000 report because the remaining budget was too small. Spent this run: 350000 ugnot.
+
+Gemini notes: `gemini-2.5-flash` returns 404 for new keys. `gemini-3.5-flash` and `gemini-flash-latest` returned 503
+"high demand" for several minutes, and one request hung past 60 s. `GEMINI_MODEL` takes a comma-separated fallback list.
+Timeouts, 429 and 5xx are retried 5 times, then the next model is tried; other errors stop the run. An earlier attempt
+died on a hung model call after buying the joke (100000); that call came before `pay`, so no payment was left unknown.
