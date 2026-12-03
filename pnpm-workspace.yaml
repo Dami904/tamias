@@ -1,0 +1,5 @@
+packages:
+  - seller
+allowBuilds:
+  '@biomejs/biome': true
+  esbuild: true

@@ -40,3 +40,18 @@ A paying call costs about 0.015 GNOT in fees at the floor price plus its storage
 ## Agent faucet
 
 `POST https://faucet-agent.onyx.testnets.gno.land/fund` with `{"address","chain_id":"onyx-1"}`: 50 GNOT, once per address per 24 h, no captcha.
+
+## Tavern Shop purchase (`scripts/live-shop.mjs`, job 1)
+
+1. `GET /item/rumour` → 402 with op `shop-rumour-14f6dcd04e873f11`, price 250000 ugnot, payee = shop, private claim token.
+2. Claim before paying → 402 `not_paid`.
+3. Agent `Pay` through Tamias → `PAID`, 16,367,545 gas (tx `mzvyUyRZbjFV1iPsARmoppH6LjrHOuVNCtbB6wJMcaE=`).
+4. Claim → 200, item served.
+5. Same claim again → 409 `already_claimed`.
+6. Public op without the token → 403 `bad_claim_token`.
+
+Notes from the run:
+- `Pay` uses about 13–16M gas as a job's history grows; ask for 30M (fee 40,000 ugnot). At 15M one payment ran out of gas and reverted (nothing paid, fee spent).
+- Node's `fetch` can hit `ECONNRESET` when it reuses a keep-alive socket the server closed while the client waited ~10 s for the chain. GETs are retried once.
+- An agent must keep the claim token until served: an earlier run lost it after paying 0.1 GNOT, and that offer can no longer be collected.
+- Reading a receipt: `abci_query` with path `vm/qeval` and data `<realm>.Receipt(job, "agent", "op")`; the reply's `ResponseBase.Data` is base64 of three lines like `("PAID" string)`.
