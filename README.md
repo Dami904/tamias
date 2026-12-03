@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 110 passing" src="https://img.shields.io/badge/tests-110%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 111 passing" src="https://img.shields.io/badge/tests-111%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -30,7 +30,7 @@ which the proof below comes from. It is real chain state rendered by gnoweb, not
 
 | | |
 |---|---|
-| Tests | **110 passing**: 55 Gno (41 unit + 14 filetests), 55 TypeScript |
+| Tests | **111 passing**: 56 Gno (42 unit + 14 filetests), 55 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Who has paid through it on Onyx | a scripted agent and an MCP agent (gnomcp) on v3; a Gemini-driven agent on v1 |
 | Coins held vs owed, v3 | `Solvency()` → `(2000000, 2000000)` ugnot |
@@ -240,12 +240,12 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [policy_test.gno](gno/p/policy/policy_test.gno) | 4 | Check order, the first failure wins, `Explain` shows every check, approval modes |
 | [window_test.gno](gno/p/policy/window_test.gno) | 6 | No burst across a window boundary, no span above the cap, count limit, release and recount |
 | [params_test.gno](gno/p/policy/params_test.gno) | 4 | Rule validation, strict carving among siblings and depth |
-| [tamias_test.gno](gno/r/tamias/tamias_test.gno) | 22 | Pay and refusals, funding, approvals and expiry, delegation, pause and close, late approvals vs the window, solvency checks |
+| [tamias_test.gno](gno/r/tamias/tamias_test.gno) | 23 | Pay and refusals, funding, approvals and expiry, delegation, pause and close, late approvals vs the window, solvency checks |
 | [attack_test.gno](gno/r/tamias/attack_test.gno) | 5 | Replay with different terms, `MaxInt64`/`MinInt64` amounts, Markdown injection in pages, bounded lists, junk denoms |
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| **Total** | **110** | |
+| **Total** | **111** | |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -303,9 +303,12 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 
 | Path on the realm | Shows |
 |---|---|
-| `:` (home) | Realm balance vs owed (solvent or not), and every job with budget, spent and refusal count |
+| `:` (home) | Realm balance vs owed (solvent or not), totals (jobs, agent seats, decisions, refusals, GNOT paid), and every job |
 | `:job/<id>` | Rules, totals, agents, payees, categories, latest 20 decisions |
-| `:job/<id>/pay/<seq>` | One decision: op, agent, payee, amount, state, reason, limit and what was left, block |
+| `:job/<id>/pay/<seq>` | One decision: op, agent, payee, amount, state, reason, limit and what was left, block, and all 12 checks with which passed, which failed and which never ran |
+| `:agent/<addr>` | One agent's record across jobs: limits, spend, role, revoked or not, and its latest 20 decisions |
+
+The checks view and the agent page are in this repo's source and its tests; they are not yet on the deployed v3.
 
 ## Limitations
 

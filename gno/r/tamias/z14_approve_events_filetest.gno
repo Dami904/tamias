@@ -217,5 +217,5 @@ func main(cur realm) {
 // ]
 
 // Storage:
-// gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3: 20422
+// gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3: 20435
 // gno.land/r/test/z14_approve_events: 0

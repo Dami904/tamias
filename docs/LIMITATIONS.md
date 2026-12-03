@@ -67,7 +67,9 @@ Its refusal shows up only in the transaction's events, not on the job's page.
 
 **Job history grows without limit.**
 Every paid or refused payment from a known agent is kept forever; nothing is pruned. A job's page shows only its
-latest 20 decisions; older ones are reachable one at a time at `job/<id>/pay/<seq>`. The home page lists every job with
+latest 20 decisions; older ones are reachable one at a time at `job/<id>/pay/<seq>`. An agent's page
+(`agent/<addr>`) lists its latest 20 decisions found among each job's latest 200, so an agent that last acted long ago
+in a busy job may show none there. The home page lists every job with
 no paging, so it gets longer (and costlier to render) as jobs are opened.
 
 **Pay costs more gas as a job gets older (measured).**

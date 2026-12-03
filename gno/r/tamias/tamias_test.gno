@@ -490,6 +490,68 @@ func TestRender(cur realm, t *testing.T) {
 	}
 }
 
+// A decision page shows every check in order: those before the reason
+// passed, the reason failed, later ones never ran. A paid page shows all 12
+// passed. The agent page lists the agent's jobs and decisions, and the home
+// page has totals.
+func TestRenderChecksAgentAndTotals(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	id := OpenJob(cross(cur), "checks", 10_000, 500, 0, 0, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	prepareFund(10_000)
+	Fund(cross(cur), id)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(owner))
+	AddAgent(cross(cur), id, bot, 5_000, false, "*bot* [x](http://y)")
+	AddPayee(cross(cur), id, shop, "", "")
+	testing.SetRealm(testing.NewUserRealm(bot))
+	expectPay := func(op string, amount int64, state, reason string) {
+		s, r := Pay(cross(cur), id, op, shop, amount, "")
+		expect(t, op, s, r, state, reason)
+	}
+	expectPay("big", 900, Denied, policy.PerTxCapExceeded)
+	expectPay("ok", 100, Paid, "")
+	base := "job/" + idStr(id) + "/pay/"
+
+	denied := Render(base + "1")
+	for _, want := range []string{
+		"✅ passed | `" + policy.PayeeNotAllowed + "`",
+		"❌ failed | `" + policy.PerTxCapExceeded + "`",
+		"not checked | `" + policy.RateLimited + "`",
+	} {
+		if !strings.Contains(denied, want) {
+			t.Fatalf("denied page lacks %q:\n%s", want, denied)
+		}
+	}
+	paid := Render(base + "2")
+	if strings.Count(paid, "✅ passed") != len(policy.Codes()) || strings.Contains(paid, "failed") {
+		t.Fatalf("paid page must show every check passed:\n%s", paid)
+	}
+
+	ag := Render("agent/" + bot.String())
+	for _, want := range []string{"(:job/" + idStr(id) + ")", "(:job/" + idStr(id) + "/pay/1)", policy.PerTxCapExceeded} {
+		if !strings.Contains(ag, want) {
+			t.Fatalf("agent page lacks %q:\n%s", want, ag)
+		}
+	}
+	if strings.Contains(ag, "[x](http") || strings.Contains(ag, "*bot*") {
+		t.Fatalf("agent label not escaped:\n%s", ag)
+	}
+	if !strings.Contains(Render("agent/"+stranger.String()), "not an agent of any job") {
+		t.Fatal("unknown agent page")
+	}
+	if !strings.Contains(Render("agent/nope"), "Not found") {
+		t.Fatal("invalid address must render Not found")
+	}
+	if !strings.Contains(Render("job/"+idStr(id)), "(:agent/"+bot.String()+")") {
+		t.Fatal("job page must link agents to their page")
+	}
+	if home := Render(""); !strings.Contains(home, "decisions recorded") {
+		t.Fatalf("home lacks totals:\n%s", home)
+	}
+	solvent(t, id)
+}
+
 // Held payments are capped, so Close always fits in one transaction and the
 // owner's refund can never be locked by a flood of tiny held payments.
 func TestPendingCapKeepsCloseBounded(cur realm, t *testing.T) {

@@ -3,18 +3,25 @@ package tamias
 import (
 	"strconv"
 	"strings"
+
+	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2"
 )
 
 // Render serves the realm's pages on gnoweb:
 //
-//	""                    every job
+//	""                    totals and every job
 //	"job/<id>"            one job: money, agents, payees, recent decisions
-//	"job/<id>/pay/<seq>"  one decision in full
+//	"job/<id>/pay/<seq>"  one decision in full, with every check's result
+//	"agent/<addr>"        one agent's record across jobs
 func Render(path string) string {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
 	switch {
 	case path == "" || path == "/":
 		return renderHome()
+	case len(parts) == 2 && parts[0] == "agent":
+		if a := address(parts[1]); a.IsValid() {
+			return renderAgent(a)
+		}
 	case len(parts) == 2 && parts[0] == "job":
 		if j := jobFromStr(parts[1]); j != nil {
 			return renderJob(j)
@@ -108,6 +115,19 @@ func renderHome() string {
 		b.WriteString("No jobs yet.\n")
 		return b.String()
 	}
+	var agents, decisions, refusals int
+	var paid int64
+	jobs.Iterate("", "", func(_ string, v any) bool {
+		j := v.(*Job)
+		agents += j.Agents.Size()
+		decisions += int(j.Seq)
+		refusals += j.Refusals
+		paid += j.Spent
+		return false
+	})
+	b.WriteString("**" + strconv.Itoa(jobs.Size()) + "** jobs · **" + strconv.Itoa(agents) + "** agent seats · **" +
+		strconv.Itoa(decisions) + "** decisions recorded (**" + strconv.Itoa(refusals) + "** refused) · **" +
+		gnot(paid) + "** paid to payees\n\n")
 	b.WriteString("| Job | Title | Owner | Status | Budget | Spent | Refusals |\n|---|---|---|---|---|---|---|\n")
 	jobs.ReverseIterate("", "", func(_ string, v any) bool {
 		j := v.(*Job)
@@ -147,7 +167,7 @@ func renderJob(j *Job) string {
 		} else if a.Parent != "" {
 			status = "helper of " + short(a.Parent)
 		}
-		b.WriteString("| `" + a.Addr.String() + "` | " + esc(a.Label) + " | " + gnot(a.Lim.Max) + " | " +
+		b.WriteString("| " + agentLink(a.Addr) + " | " + esc(a.Label) + " | " + gnot(a.Lim.Max) + " | " +
 			gnot(a.Lim.Used) + " | " + gnot(a.Spent) + " | " + status + " |\n")
 		return false
 	})
@@ -194,7 +214,7 @@ func renderPayment(j *Job, p *Payment) string {
 	b.WriteString("| | |\n|---|---|\n")
 	row := func(k, v string) { b.WriteString("| " + k + " | " + v + " |\n") }
 	row("Op", "`"+esc(p.Op)+"`")
-	row("Agent", "`"+p.Agent.String()+"`")
+	row("Agent", agentLink(p.Agent))
 	row("Payee", "`"+p.Payee.String()+"`")
 	row("Amount", gnot(p.Amount))
 	if p.Category != "" {
@@ -219,5 +239,148 @@ func renderPayment(j *Job, p *Payment) string {
 	if p.DecidedBy != "" {
 		row("Decided by", "`"+p.DecidedBy.String()+"`")
 	}
+	writeChecks(&b, p)
+	return b.String()
+}
+
+func agentLink(a address) string { return "[`" + a.String() + "`](:agent/" + a.String() + ")" }
+
+// checkMeaning says what passing each check means. A function, not a
+// package map, so it adds no stored realm state.
+func checkMeaning(code string) string {
+	switch code {
+	case policy.JobNotActive:
+		return "the job is active (not paused or closed)"
+	case policy.JobExpired:
+		return "the job has not expired"
+	case policy.AgentNotInJob:
+		return "the caller is an agent of this job"
+	case policy.AgentRevoked:
+		return "neither the agent nor any agent above it is revoked"
+	case policy.InvalidAmount:
+		return "the amount is positive"
+	case policy.PayeeNotAllowed:
+		return "the payee is on the job's list"
+	case policy.PerTxCapExceeded:
+		return "within the per-payment cap"
+	case policy.AgentLimitExceeded:
+		return "within what is left of the agent's limit"
+	case policy.CategoryBudgetExceeded:
+		return "within what is left of the category budget"
+	case policy.JobBudgetExceeded:
+		return "within what is left of the job budget"
+	case policy.JobUnderfunded:
+		return "covered by the deposit not yet committed"
+	case policy.RateLimited:
+		return "room in the rate window"
+	}
+	return ""
+}
+
+// writeChecks shows every rule's result for a stored decision. Nothing extra
+// is stored for this: the checks run in a fixed order and the first failure
+// is the reason, so for a refusal every earlier check passed and later ones
+// never ran; anything stored that was not refused passed all of them.
+func writeChecks(b *strings.Builder, p *Payment) {
+	codes := policy.Codes()
+	failAt := -1
+	if p.State == Denied {
+		for i, c := range codes {
+			if c == p.Reason {
+				failAt = i
+			}
+		}
+	}
+	b.WriteString("\n## Checks\n\nRun in this order when the agent asked; the first failure is the reason.\n\n")
+	b.WriteString("| # | Result | Check | Means |\n|---|---|---|---|\n")
+	for i, c := range codes {
+		res := "✅ passed"
+		if failAt >= 0 && i == failAt {
+			res = "❌ failed"
+		} else if failAt >= 0 && i > failAt {
+			res = "· not checked"
+		}
+		b.WriteString("| " + strconv.Itoa(i+1) + " | " + res + " | `" + c + "` | " + checkMeaning(c) + " |\n")
+	}
+	then := ""
+	switch {
+	case p.State == Denied && failAt < 0:
+		then = "refused with `" + p.Reason + "`: too many payments were already waiting for approval."
+	case p.State == Paid && p.DecidedBy == "":
+		then = "paid in the same transaction."
+	case p.State == Paid:
+		then = "held for approval, then approved. Job expiry, revocation, the payee, the rules version, the deposit " +
+			"and the rate window were checked again when the coins left."
+	case p.State == Pending:
+		then = "held, waiting for an approver."
+	case p.State == Rejected:
+		then = "held, then rejected: `" + p.Reason + "`."
+	case p.State == Expired:
+		then = "held, then not approved in time."
+	}
+	if then != "" {
+		b.WriteString("\nThen: " + then + "\n")
+	}
+}
+
+// agentScan bounds how many of each job's latest decisions the agent page
+// reads, so the page stays cheap however long a job's history is.
+const agentScan = 200
+
+func renderAgent(a address) string {
+	var b strings.Builder
+	b.WriteString("# Agent `" + a.String() + "`\n\n")
+	var rows strings.Builder
+	var spent int64
+	n := 0
+	jobs.ReverseIterate("", "", func(_ string, v any) bool {
+		j := v.(*Job)
+		ag := j.agent(a)
+		if ag == nil {
+			return false
+		}
+		n++
+		spent += ag.Spent
+		role := "added by the owner"
+		if ag.Parent != "" {
+			role = "helper of `" + short(ag.Parent) + "`"
+		}
+		status := j.Status
+		if j.revoked(ag) {
+			status = "revoked"
+		}
+		rows.WriteString("| [" + idStr(j.ID) + "](:job/" + idStr(j.ID) + ") | " + esc(j.Title) + " | " + esc(ag.Label) +
+			" | " + role + " | " + gnot(ag.Lim.Max) + " | " + gnot(ag.Lim.Used) + " | " + gnot(ag.Spent) + " | " + status + " |\n")
+		return false
+	})
+	if n == 0 {
+		b.WriteString("This address is not an agent of any job. Refusals of callers that are not agents are not stored.\n")
+		return b.String()
+	}
+	b.WriteString("Agent of **" + strconv.Itoa(n) + "** job(s) · paid out **" + gnot(spent) + "** in total\n\n")
+	b.WriteString("| Job | Title | Label | Role | Limit | Used | Spent | Status |\n|---|---|---|---|---|---|---|---|\n")
+	b.WriteString(rows.String())
+	b.WriteString("\n## Latest decisions\n\n| Job | # | | Payee | Amount | Reason |\n|---|---|---|---|---|---|\n")
+	shown := 0
+	jobs.ReverseIterate("", "", func(_ string, v any) bool {
+		j := v.(*Job)
+		if j.agent(a) == nil {
+			return false
+		}
+		read := 0
+		j.Payments.ReverseIterate("", "", func(_ string, pv any) bool {
+			x := pv.(*Payment)
+			read++
+			if x.Agent == a {
+				seq := strconv.FormatUint(x.Seq, 10)
+				b.WriteString("| " + idStr(j.ID) + " | [" + seq + "](:job/" + idStr(j.ID) + "/pay/" + seq + ") | " +
+					mark(x.State) + " | " + short(x.Payee) + " | " + gnot(x.Amount) + " | " + x.Reason + " |\n")
+				shown++
+			}
+			return shown >= 20 || read >= agentScan
+		})
+		return shown >= 20
+	})
+	b.WriteString("\nThe latest 20, from each job's latest " + strconv.Itoa(agentScan) + " decisions.\n")
 	return b.String()
 }
