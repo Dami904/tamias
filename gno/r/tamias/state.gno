@@ -70,9 +70,14 @@ type Job struct {
 	Reserved  int64 // held by pending approvals
 	Refunded  int64
 
-	Recent      []policy.Spend // live entries of the rate window
-	WindowReset int64          // when Recent was last cleared; older holds have no entry
-	Approvers   []address      // besides the owner
+	// The rate window's recent spends, as two parallel lists (time, amount)
+	// rather than a []policy.Spend: every struct in a slice is its own stored
+	// object, so a list of structs costs a store read and write per entry on
+	// every Pay, while a list of int64 is one object. Use recent/setRecent.
+	RecentAt     []int64
+	RecentAmount []int64
+	WindowReset  int64     // when the window was last cleared; older holds have no entry
+	Approvers    []address // besides the owner
 
 	Agents     avl.Tree // address -> *Agent
 	Payees     avl.Tree // address -> *Payee
@@ -234,6 +239,29 @@ func (j *Job) record(p *Payment) {
 	p.Seq = j.Seq
 	j.Payments.Set(pad(p.Seq), p)
 	j.Ops.Set(opKey(p.Agent, p.Op), p.Seq)
+}
+
+// recent returns the window's spends as policy.Spend values, built in
+// memory only.
+func (j *Job) recent() []policy.Spend {
+	out := make([]policy.Spend, len(j.RecentAt))
+	for i := range j.RecentAt {
+		out[i] = policy.Spend{At: j.RecentAt[i], Amount: j.RecentAmount[i]}
+	}
+	return out
+}
+
+// setRecent stores the window's spends.
+func (j *Job) setRecent(r []policy.Spend) {
+	if len(r) == 0 {
+		j.RecentAt, j.RecentAmount = nil, nil
+		return
+	}
+	at, amt := make([]int64, len(r)), make([]int64, len(r))
+	for i, s := range r {
+		at[i], amt[i] = s.At, s.Amount
+	}
+	j.RecentAt, j.RecentAmount = at, amt
 }
 
 // owed is what the realm must still hold for this job.

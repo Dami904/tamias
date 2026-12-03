@@ -566,7 +566,7 @@ func TestLateApprovalRespectsWindow(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	s, r = Approve(cross(cur), id, bot, "quick")
 	expect(t, "quick approve", s, r, Paid, "")
-	if n := len(getJob(id).Recent); n != 1 {
+	if n := len(getJob(id).recent()); n != 1 {
 		t.Fatalf("approval double-counted in the window: %d entries", n)
 	}
 
@@ -621,11 +621,11 @@ func TestWindowChangesAndAgedRelease(cur realm, t *testing.T) {
 	expect(t, "live spend", s, r, Paid, "")
 	testing.SetRealm(testing.NewUserRealm(owner))
 	Reject(cross(cur), id, bot, "held")
-	if n := len(getJob(id).Recent); n != 1 {
+	if n := len(getJob(id).recent()); n != 1 {
 		t.Fatalf("live spend lost from the window: %d entries", n)
 	}
 	SetParams(cross(cur), id, 100_000, 0, 1_000, 120, 0, "above", 500)
-	if n := len(getJob(id).Recent); n != 0 {
+	if n := len(getJob(id).recent()); n != 0 {
 		t.Fatalf("window not cleared on length change: %d", n)
 	}
 	solvent(t, id)
@@ -649,7 +649,7 @@ func TestDeferredApprovalThenRejectOrClose(cur realm, t *testing.T) {
 	testing.SkipHeights(13)
 	Pay(cross(cur), id, "l1", shop, 400, "")
 	Pay(cross(cur), id, "l2", shop, 500, "")
-	if n := len(getJob(id).Recent); n != 2 {
+	if n := len(getJob(id).recent()); n != 2 {
 		t.Fatalf("setup: %d window entries", n)
 	}
 
@@ -657,14 +657,14 @@ func TestDeferredApprovalThenRejectOrClose(cur realm, t *testing.T) {
 	s, r := Approve(cross(cur), id, bot, "h1")
 	expect(t, "deferred", s, r, Pending, policy.RateLimited)
 	j := getJob(id)
-	if len(j.Recent) != 2 || j.Reserved != 600 || Remaining(id, bot) != 100_000-600-400-500 {
+	if len(j.recent()) != 2 || j.Reserved != 600 || Remaining(id, bot) != 100_000-600-400-500 {
 		t.Fatalf("deferral changed state: %d entries, reserved %d, remaining %d",
-			len(j.Recent), j.Reserved, Remaining(id, bot))
+			len(j.recent()), j.Reserved, Remaining(id, bot))
 	}
 
 	Reject(cross(cur), id, bot, "h1")
-	if len(j.Recent) != 2 || j.Reserved != 0 || Remaining(id, bot) != 100_000-400-500 {
-		t.Fatalf("reject after deferral: %d entries, remaining %d", len(j.Recent), Remaining(id, bot))
+	if len(j.recent()) != 2 || j.Reserved != 0 || Remaining(id, bot) != 100_000-400-500 {
+		t.Fatalf("reject after deferral: %d entries, remaining %d", len(j.recent()), Remaining(id, bot))
 	}
 	testing.SetRealm(testing.NewUserRealm(bot))
 	s, r = Pay(cross(cur), id, "fill", shop, 100, "")
@@ -734,7 +734,7 @@ func TestTwinHoldsApproved(cur realm, t *testing.T) {
 	expect(t, "x", s, r, Paid, "")
 	s, r = Approve(cross(cur), id, bot, "y")
 	expect(t, "y", s, r, Paid, "")
-	rec := getJob(id).Recent
+	rec := getJob(id).recent()
 	if len(rec) != 2 || rec[0].At != now || rec[1].At != now {
 		t.Fatalf("window entries %v, want two at %d", rec, now)
 	}
@@ -758,7 +758,7 @@ func TestStaleBeforeWindow(cur realm, t *testing.T) {
 	SetParams(cross(cur), id, 100_000, 0, 1_000, 60, 0, "above", 400)
 	s, r := Approve(cross(cur), id, bot, "h")
 	expect(t, "stale", s, r, Rejected, StalePolicy)
-	if n := len(getJob(id).Recent); n != 0 {
+	if n := len(getJob(id).recent()); n != 0 {
 		t.Fatalf("stale hold left %d window entries", n)
 	}
 	solvent(t, id)
@@ -785,7 +785,7 @@ func TestResetWindowKeepsLookAlike(cur realm, t *testing.T) {
 	expect(t, "new", s, r, Paid, "")
 	testing.SetRealm(testing.NewUserRealm(owner))
 	Reject(cross(cur), id, bot, "old")
-	if n := len(getJob(id).Recent); n != 1 {
+	if n := len(getJob(id).recent()); n != 1 {
 		t.Fatalf("reject removed a live spend: %d entries", n)
 	}
 	solvent(t, id)

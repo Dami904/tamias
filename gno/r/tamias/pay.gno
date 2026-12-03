@@ -23,8 +23,11 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 	}
 
 	now := time.Now().Unix()
+	// The window is pruned in memory; it is stored again only when a
+	// payment passes, so a refusal writes nothing to it.
+	var recent []policy.Spend
 	if j.Params.WindowSecs > 0 {
-		j.Recent = policy.Prune(j.Recent, j.Params.WindowSecs, now)
+		recent = policy.Prune(j.recent(), j.Params.WindowSecs, now)
 	}
 	ag := j.agent(caller)
 	py := j.payee(payee)
@@ -43,7 +46,7 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 		PerTxCap:     j.Params.PerTxCap,
 		Budget:       policy.Limit{Max: j.Params.Budget, Used: j.Spent + j.Reserved},
 		Deposited:    j.Deposited,
-		Window:       policy.WindowFor(j.Params, j.Recent),
+		Window:       policy.WindowFor(j.Params, recent),
 	}
 	if ag != nil {
 		req.AgentRevoked = j.revoked(ag)
@@ -88,7 +91,7 @@ func Pay(cur realm, id uint64, op string, payee address, amount int64, memo stri
 		cat.Lim.Used += amount
 	}
 	if j.Params.WindowSecs > 0 {
-		j.Recent = append(j.Recent, policy.Spend{At: now, Amount: amount})
+		j.setRecent(append(recent, policy.Spend{At: now, Amount: amount}))
 	}
 
 	if hold {
@@ -162,13 +165,13 @@ func Approve(cur realm, id uint64, agent address, op string) (string, string) {
 	// now. If the window has no room yet, the payment stays held and can be
 	// approved again before it expires; nothing changes.
 	if j.Params.WindowSecs > 0 {
-		recent, d := policy.Recount(policy.WindowFor(j.Params, j.Recent), p.At, p.Amount, now)
+		recent, d := policy.Recount(policy.WindowFor(j.Params, j.recent()), p.At, p.Amount, now)
 		if !d.OK() {
 			chain.Emit("ApprovalDeferred", "job", idStr(id), "seq", strconv.FormatUint(p.Seq, 10),
 				"approver", caller.String(), "reason", d.Reason)
 			return Pending, d.Reason
 		}
-		j.Recent = recent
+		j.setRecent(recent)
 	}
 
 	j.Reserved -= p.Amount
@@ -221,7 +224,8 @@ func release(j *Job, p *Payment, state, reason string, by address, now int64) {
 	// A hold made at or before the last window reset has no entry left, and
 	// removing a look-alike would undercount the window.
 	if j.Params.WindowSecs > 0 && now-p.At < j.Params.WindowSecs && p.At > j.WindowReset {
-		j.Recent, _ = policy.Release(j.Recent, p.At, p.Amount)
+		r, _ := policy.Release(j.recent(), p.At, p.Amount)
+		j.setRecent(r)
 	}
 	j.Pending.Remove(pad(p.Seq))
 	p.State, p.Reason, p.DecidedBy, p.DecidedAt = state, reason, by, now

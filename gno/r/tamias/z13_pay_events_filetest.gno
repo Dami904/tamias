@@ -179,5 +179,5 @@ func main(cur realm) {
 // ]
 
 // Storage:
-// gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2: 20253
+// gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2: 20245
 // gno.land/r/test/z13_pay_events: 0

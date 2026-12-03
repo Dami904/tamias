@@ -88,7 +88,7 @@ func SetParams(cur realm, id uint64, budget, perTxCap, windowMax, windowSecs int
 	np := params(budget, perTxCap, windowMax, windowSecs, windowCount, approvalMode, threshold)
 	if np.WindowSecs != j.Params.WindowSecs {
 		// Entries kept under the old length mean something else now.
-		j.Recent = nil
+		j.setRecent(nil)
 		j.WindowReset = time.Now().Unix()
 	}
 	j.Params = np
