@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
   <a href="#tests"><img alt="tests: 109 passing" src="https://img.shields.io/badge/tests-109%20passing-brightgreen"></a>
+  <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
 </p>
@@ -381,4 +382,4 @@ to `.claude/skills/tamias/` and run gnomcp with the `testnet` profile.
 
 ## License
 
-No license has been chosen yet.
+[MIT](LICENSE).
