@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy"
+	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2"
 )
 
 func params(budget, perTxCap, windowMax, windowSecs int64, windowCount int, approvalMode string, threshold int64) policy.Params {

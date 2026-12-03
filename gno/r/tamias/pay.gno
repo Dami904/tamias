@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy"
+	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2"
 )
 
 // Pay asks the job to pay amount ugnot to payee. op is the caller's own id

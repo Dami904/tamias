@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy"
+	"gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2"
 	"gno.land/p/nt/avl/v0"
 )
 

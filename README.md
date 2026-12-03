@@ -7,8 +7,10 @@ Owners fund a job and set the rules. Agents ask the Tamias realm to pay. The rea
 Built for the Gnome Tavern hackathon. This is a work in progress; see [PLAN.md](PLAN.md).
 
 **Live on the Onyx testnet:**
-- Realm: `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias`
-- Rules package (importable): `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy`
+- Realm: `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2`
+- Rules package (importable): `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2`
+
+The first deployment (the same paths without `/v2`) is retired: it does not count late approvals in the rate window.
 
 Measured costs and the end-to-end runs are in [docs/API_NOTES.md](docs/API_NOTES.md). Who is trusted and what each
 compromised key can do: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). What is not handled yet:

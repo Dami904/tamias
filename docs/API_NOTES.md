@@ -19,7 +19,21 @@ Everything here was observed on `onyx-1` (RPC `https://rpc.onyx.testnets.gno.lan
 | `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy` | 1595813 | 17,654,240 |
 | `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias` | 1595816 | 45,191,274 |
 
-## Smoke test (`scripts/live-smoke.sh`, job 1)
+## v2 deployed (2026-12-03) — the live version
+
+Late approvals counted in the rate window at payout time; the paths above (v1) are retired.
+
+| Package | Height | Gas used |
+|---|---|---|
+| `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2` | 1597068 | 18,672,090 |
+| `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2` | 1597071 | 46,376,411 |
+
+Both were inert for about a minute, then live. The smoke test on v2 job 1 gave the same results as the v1 table below
+(PAID, replay PAID with nothing moved, PER_TX_CAP_EXCEEDED, PENDING_APPROVAL then PAID on approval, AGENT_NOT_IN_JOB)
+with gas within 1% of v1 (Pay 13,253,334; Approve 12,101,084). `Solvency` owed 2,200,000 after it. A scripted operator
+purchase (joke, 100000 ugnot) then went PAID and served through the Tavern Shop pointed at v2.
+
+## Smoke test (`scripts/live-smoke.sh`, job 1, v1)
 
 | Step | Result | Gas used | Storage delta |
 |---|---|---|---|
@@ -72,7 +86,7 @@ Gemini notes: `gemini-2.5-flash` returns 404 for new keys. `gemini-3.5-flash` an
 Timeouts, 429 and 5xx are retried 5 times, then the next model is tried; other errors stop the run. An earlier attempt
 died on a hung model call after buying the joke (100000); that call came before `pay`, so no payment was left unknown.
 
-## Approve return values (source; not yet on the Onyx deployment)
+## Approve return values (v2)
 
 `Approve(job, agent, op)` returns `(state, reason)`:
 

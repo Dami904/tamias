@@ -5,12 +5,10 @@ today and what we would change. Anything here that is not marked "measured" come
 
 ## Rules
 
-**The live Onyx deployment is older than the rate-window fix for approvals.**
-In the source, `Approve` counts a held payment in the rate window at the time its coins leave (`policy.Recount`). If the
-window is full, the payment stays held and `Approve` returns `PENDING_APPROVAL` with `RATE_LIMITED`. The realm deployed
-on Onyx predates this. There, a held payment counts only at the time it was held, so approvals that arrive late can
-send more than `WindowMax` within one window. Every payment still passes every other rule, and the job budget, the agent
-limit and the deposit still hold. The fix goes live only with a new deployment.
+**Late approvals are counted when coins leave.**
+`Approve` counts a held payment in the rate window at the time its coins leave (`policy.Recount`). If the window is
+full, the payment stays held and `Approve` returns `PENDING_APPROVAL` with `RATE_LIMITED`. The first deployment (paths
+without `/v2`) did not do this and is retired; it can still be read on-chain, and its jobs can still be closed.
 
 **A held payment that never fits the window expires.**
 If the window stays full until the payment's approval time runs out, the payment expires, and its reservation is
