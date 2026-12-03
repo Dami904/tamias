@@ -51,7 +51,14 @@ func OpenJob(cur realm, title string, budget, perTxCap, windowMax, windowSecs in
 // what the chain moved with the call (Bursar F-01, F-06, F-09).
 func Fund(cur realm, id uint64) {
 	caller, _ := enter(cur)
+	// OriginSend is shared by every realm in the call chain, so it is only
+	// trusted when a user's MsgCall named Fund itself: AssertOriginCall
+	// together with IsUserCall, as the stdlib asks (not IsUser, which also
+	// accepts maketx-run code that could spend the envelope first).
 	runtime.AssertOriginCall()
+	if !cur.Previous().IsUserCall() {
+		panic("tamias: fund with a direct call from your own key")
+	}
 	j := mustJob(id)
 	mustOwner(j, caller)
 	mustOpen(j)

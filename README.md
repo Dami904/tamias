@@ -14,7 +14,7 @@ The first deployment (the same paths without `/v2`) is retired: it does not coun
 
 Measured costs and the end-to-end runs are in [docs/API_NOTES.md](docs/API_NOTES.md). Who is trusted and what each
 compromised key can do: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). What is not handled yet:
-[docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md). The Gno review checklist and attack tests: [docs/SECURITY.md](docs/SECURITY.md).
 
 **Tavern Shop** ([seller/](seller)) is a demo paid service: it answers 402 with an offer, and serves only after the chain shows the agent's payment as PAID to the shop for the exact price. Run it with `SHOP_ADDRESS=g1... pnpm --filter @tamias/seller dev`.
 

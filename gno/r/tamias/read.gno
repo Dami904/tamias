@@ -56,7 +56,10 @@ func Totals(id uint64) (deposited, spent, reserved, refunded int64) {
 // Solvency returns the realm's ugnot balance and what it owes all jobs.
 // balance >= owed must always hold; anyone can check it.
 func Solvency() (balance, owed int64) {
-	balance = banker.NewReadonlyBanker().GetCoins(realmAddr).AmountOf(denom)
+	// GetCoin reads one denom. GetCoins would read every denom the realm
+	// holds, and anyone can send it junk denoms to make this page and query
+	// arbitrarily expensive (Gno review checklist, case 11).
+	balance = banker.NewReadonlyBanker().GetCoin(realmAddr, denom)
 	jobs.Iterate("", "", func(_ string, v any) bool {
 		owed += v.(*Job).owed()
 		return false

@@ -7,4 +7,11 @@ export GNOROOT="${GNOROOT:-$HOME/gno-root}"
 cd "$(dirname "$0")/../gno"
 echo "--- fmt";  gno fmt -diff ./... > /dev/null || { gno fmt -diff ./...; exit 1; }
 echo "--- lint"; gno lint ./...
+# Guards from the Gno review checklist (docs/SECURITY.md) that no test can
+# observe, so they are checked by pattern: never read every denom of an
+# address, never ask unsafe for the caller.
+echo "--- checklist"
+if grep -rn --include='*.gno' --exclude='*_test.gno' -E 'GetCoins\(|unsafe\.(PreviousRealm|OriginCaller)\(' r p; then
+  echo "checklist: forbidden call above (see docs/SECURITY.md)"; exit 1
+fi
 echo "--- test"; gno test ./... "$@"
