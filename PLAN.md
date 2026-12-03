@@ -225,7 +225,7 @@ Sources: Bursar's `docs/LIMITATIONS.md`, `docs/THREAT_MODEL.md`, `docs/AUDIT-202
 | Dec 11 | Tavern Shop seller + receipt check | An agent buys something end to end |
 | Dec 12 | AI operator + gnomcp skill | An LLM runs a job: buys, gets refused, waits for approval |
 | Dec 13 | Attack tests, filetests, security checklist | `docs/SECURITY.md` |
-| Dec 14 | README (evidence first), LIMITATIONS, THREAT_MODEL, Onyx log; public demo job | Repo ready |
+| Dec 14 | README (evidence first), LIMITATIONS, THREAT_MODEL, Onyx log; public demo job. **Deploy v3** with every fix since v2 (checklist cases 2 and 11, see docs/SECURITY.md), move paths, rerun smoke test | Repo ready |
 | Dec 15 | Record the demo video | Video uploaded |
 | Dec 16 | Buffer + traction push | — |
 | Dec 17 | Submit on DoraHacks | Submitted |
