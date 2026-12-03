@@ -55,3 +55,8 @@ Notes from the run:
 - Node's `fetch` can hit `ECONNRESET` when it reuses a keep-alive socket the server closed while the client waited ~10 s for the chain. GETs are retried once.
 - An agent must keep the claim token until served: an earlier run lost it after paying 0.1 GNOT, and that offer can no longer be collected.
 - Reading a receipt: `abci_query` with path `vm/qeval` and data `<realm>.Receipt(job, "agent", "op")`; the reply's `ResponseBase.Data` is base64 of three lines like `("PAID" string)`.
+
+## Operator run (`pnpm --filter @tamias/operator dev --scripted joke`, job 1)
+
+`remaining_budget` → 850000 ugnot · `get_offer` joke → op `shop-joke-a10d146d12e764d1`, 100000 ugnot · `pay` → PAID on Onyx · `claim` → served.
+The model-driven mode (Gemini) uses the same tools; the claim token stays in `operator/data/journal.json` and never reaches the model.

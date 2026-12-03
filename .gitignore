@@ -16,3 +16,4 @@ node_modules/
 dist/
 seller/data/
 .DS_Store
+operator/data/
