@@ -103,3 +103,20 @@ died on a hung model call after buying the joke (100000); that call came before 
 | `PENDING_APPROVAL`, `RATE_LIMITED` | The rate window has no room at payout time. Nothing changed; an `ApprovalDeferred` event is emitted | Approve again later, before the payment's approval time runs out |
 
 `PENDING_APPROVAL` with a reason is not a refusal: it means "retry later".
+
+## gnomcp (0.13.1, profile `testnet` = onyx-1), v2 job 1
+
+- It is a stdio MCP server. Reads (`gno_eval`, `gno_render`, `gno_status`, `gno_account`) worked against v2 with no setup.
+- `gno_key_generate` keeps the key in gnomcp's own keystore (never shown). When calls are sent in parallel, a call
+  right after the create can still say "no agent key"; send writes one at a time. `gno_faucet_fund` gave 50 GNOT.
+- The owner added the gnomcp key (`g1haethu4g2a3q78ufy4qw9chy539tv33yy7dfkl`) as an agent with a 0.3 GNOT limit
+  (height 1597305). gnomcp sets gas itself (simulates, then about 1.5x):
+
+| `gno_call Pay` | Result | Gas used | Height |
+|---|---|---|---|
+| op `mcp-1`, 100000 | `PAID` | 16,446,148 | 1597309 |
+| op `mcp-2`, 250000 | `DENIED AGENT_LIMIT_EXCEEDED` | 15,891,898 | 1597311 |
+| op `mcp-1` again | `PAID`, nothing moved | 6,517,036 | 1597313 |
+
+`Remaining` then read 200000. Every result is wrapped as `untrusted_content` and says which key signed. The skill file
+is [skill/tamias/SKILL.md](../skill/tamias/SKILL.md).

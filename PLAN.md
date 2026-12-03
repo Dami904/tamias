@@ -69,7 +69,7 @@ Keys (testnet only, in WSL at `~/.barkeep/keyring`, secrets in `~/.barkeep/secre
 owner `g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j`, agent `g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka`, seller `g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq`.
 Funding: Gno's agent faucet (`POST https://faucet-agent.onyx.testnets.gno.land/fund`), 50 GNOT per address per 24 h.
 
-**Still not verified:** gnomcp calling our realm with a separate agent key; the gnoweb function-call page (`$help`) with Adena on Onyx.
+**Verified since:** gnomcp calling our realm with its own agent key (see docs/API_NOTES.md). **Still not verified:** the gnoweb function-call page (`$help`) with Adena on Onyx.
 
 ## 5. Product
 

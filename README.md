@@ -20,4 +20,6 @@ compromised key can do: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). What is no
 
 **Operator** ([operator/](operator)) is an AI agent that shops and pays through Tamias with its own key. The model only gets typed tools (`catalog`, `get_offer`, `remaining_budget`, `pay`, `claim`): `pay` takes an op from an offer the operator fetched itself, so the model never picks a payee or an amount; claim tokens never reach the model; shop text is marked untrusted; only configured shops are contacted; a local spend cap sits on top of the realm's limits. Run `pnpm --filter @tamias/operator dev --scripted joke` (no model) or set `GEMINI_API_KEY` and run `pnpm --filter @tamias/operator dev "Buy a joke and a rumour"`.
 
+**Any MCP agent** can use Tamias through gnomcp, Gno's own MCP server: [skill/tamias/SKILL.md](skill/tamias/SKILL.md) is a Claude Code skill (copy it to `.claude/skills/tamias/`) covering reads, paying with idempotent op ids, and what each refusal means. Verified on Onyx: paid, refused on-chain with `AGENT_LIMIT_EXCEEDED`, and a replay that moved nothing.
+
 Built on the design of [Bursar](https://github.com/Dami904/bursar) (same author), rewritten from scratch for Gno.
