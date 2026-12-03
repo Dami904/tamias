@@ -94,7 +94,7 @@ Funding: Gno's agent faucet (`POST https://faucet-agent.onyx.testnets.gno.land/f
 9. `CATEGORY_BUDGET_EXCEEDED`
 10. `JOB_BUDGET_EXCEEDED`
 11. `JOB_UNDERFUNDED` (spent + pending > deposited)
-12. `RATE_LIMITED` (fixed window: up to 2x the cap across a boundary, documented and tested)
+12. `RATE_LIMITED` (exact sliding window: no span of `windowSecs` ever holds more than the cap, plus a max count of payments)
 
 All pass and amount > approval threshold → `PENDING_APPROVAL` (reserved, not paid). Otherwise → `PAID` in the same transaction.
 
@@ -103,8 +103,8 @@ All pass and amount > approval threshold → `PENDING_APPROVAL` (reserved, not p
 
 ### Delegation
 An agent with `canDelegate` may create a helper with a limit carved out of its own remaining limit (depth cap 3). Every payment is checked
-against every limit up the tree. Revoking a parent revokes its subtree. Sibling limits can add up to more than the parent; the tree check
-still stops them spending more (same as Bursar, documented).
+Carving is strict: the helper's limit counts as used in the parent, so helpers can never be promised more than the parent has, and every
+ancestor's limit holds by construction. Revoking a parent revokes its subtree.
 
 ## 6. Architecture
 
@@ -181,8 +181,8 @@ Sources: Bursar's `docs/LIMITATIONS.md`, `docs/THREAT_MODEL.md`, `docs/AUDIT-202
 | F-11–F-13: chain-time deadlines | Same, by design (block time); boundaries pinned by tests | Boundary tests |
 | F-15: one long `release` function | Checks live in the pure `policy` package as an ordered list | Order test |
 | JV-03: operator key can't be rotated | There is no operator key | — |
-| JV-04: fixed window allows 2x the cap across a boundary | **Bucketed sliding window** (e.g. 12 buckets per window): the burst bound drops to about 1/12 over the cap | Boundary-burst test shows the bound |
-| JV-05: a refund doesn't give back window room | Each reservation records its bucket; releasing it returns room to that bucket only if the bucket is still in the window | Reject/expire tests |
+| JV-04: fixed window allows 2x the cap across a boundary | **Exact sliding window**: the realm keeps the recent spends themselves (bounded by a max count, ceiling 256), so no span of the window length ever holds more than the cap. (Bucketed windows were considered and rejected: they still allow 2x within one window length.) | `TestNoBoundaryBurst`, brute-force `TestNoSpanExceedsCap` (done) |
+| JV-05: a refund doesn't give back window room | A rejected or expired reservation removes its own spend from the window | `TestReleaseGivesRoomBack` (done) |
 | JV-07: threshold 0 means "approve everything" (confusing) | Explicit `approvalMode`: `never`, `above`, `always` | Each mode tested |
 | JV-08: window cap below per-tx cap | Validated at `OpenJob` and every setter: `windowCap >= perTxCap`, `budget >= perTxCap`, agent limits within the budget | Validation tests |
 | LIMITATIONS: per-agent limits, delegation and categories enforced only by the server | All enforced in the realm | Whole suite |

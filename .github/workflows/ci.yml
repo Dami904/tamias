@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Same Gno release the Onyx testnet runs. Bump both together.
+  GNO_VERSION: v1.8.0
+
+jobs:
+  gno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gno ${{ env.GNO_VERSION }} (checksum verified)
+        run: |
+          set -euo pipefail
+          base="https://github.com/gnolang/gno/releases/download/${GNO_VERSION}"
+          mkdir -p "$HOME/.gno/bin" && cd "$HOME/.gno/bin"
+          curl -fsSLO "$base/gno_linux_amd64"
+          curl -fsSL "$base/CHECKSUMS.txt" | grep ' gno_linux_amd64$' | sha256sum -c -
+          mv gno_linux_amd64 gno && chmod +x gno
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch GNOROOT (stdlibs) at the same release
+        run: |
+          git clone --quiet --depth 1 --branch "$GNO_VERSION" https://github.com/gnolang/gno.git "$HOME/gno-root"
+          echo "GNOROOT=$HOME/gno-root" >> "$GITHUB_ENV"
+
+      - name: fmt, lint, test
+        run: bash scripts/test.sh
