@@ -442,8 +442,12 @@ operator/            AI agent: Gemini, typed tools, journal
 client/              tamias-client: reads, receipts, the 12 checks, advice per code, the lab, checked MsgCalls
 web/                 web app: landing page, owner desk (Adena signing), receipt check, the lab
 skill/tamias/        Claude Code skill for paying through gnomcp
+docker/              images for the one-command local setup (gnodev + keys + seed, web)
+docker-compose.yml   chain, keys, seed and web app on one command
 scripts/
   test.sh            gno fmt, lint, checklist patterns, test
+  dev-keys.sh        throwaway keys for the local chain (docker compose)
+  dev-seed.sh        seeds the local chain like Onyx job 2 (docker compose)
   deploy-onyx.sh     deploys a package to Onyx (needs a funded key)
   deploy-render.mjs  deploys the Tavern Shop to Render (needs a Render key in .env)
   live-*.sh / .mjs   live runs against Onyx: proof of every scene, seeding, smoke test, pay,
@@ -453,6 +457,21 @@ PLAN.md              build plan and schedule
 ```
 
 ## Run it locally
+
+### One command (Docker)
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:5173 (the web app: desk, verify, Try to break it), http://localhost:8888 (gnoweb, the
+realm's own pages) or http://localhost:26657 (RPC). It starts a local gnodev chain from the Gno v1.8.0 release (the one
+Onyx runs; binaries checksum-verified) with this repo's policy package and realm. It makes three throwaway keys, whose
+recovery phrases are never printed or kept, and seeds a demo job the same way Onyx job 2 was seeded: six buys, one
+held for approval, then a refusal over the agent's limit. Nothing touches Onyx or a real key. The chain lives in
+memory: `docker compose down -v` and up again starts over. Checked from a clean start on Docker 29 (linux/amd64).
+
+### By hand
 
 ```bash
 # Gno: the gno CLI v1.8.0 on PATH (or in ~/.gno/bin), and GNOROOT at a gno checkout of the same tag

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { tamias } from "../../chain/tamias";
-import { CHAIN_ID, realmVersion } from "../../config";
+import { CHAIN_ID, NETWORK_LABEL, realmVersion } from "../../config";
 import { Mark } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
@@ -50,7 +50,9 @@ export function Shell({
           </span>
           <span>
             <b>TAMIAS</b>
-            <small>Onyx testnet · {realmVersion() || "live"}</small>
+            <small>
+              {NETWORK_LABEL} · {realmVersion() || "live"}
+            </small>
           </span>
         </a>
         <p className="side-label">Workspace</p>

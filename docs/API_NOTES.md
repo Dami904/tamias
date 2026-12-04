@@ -288,3 +288,15 @@ Measured while building `client/src/lab.ts` ("Try to break it"):
   expire can differ by one block.
 - `abci_query` over JSON-RPC POST with base64 `data` needs only `curl` and `base64` (README "Verify it yourself").
   The GET form wants base64 too and fails on a quoted string: `illegal base64 data at input byte 3`.
+
+## gnodev v1.8.0 for the local setup (Dec 4 2026)
+
+- `gnodev local <dir>...` deploys each directory at its `gnomod.toml` path, including `r/g1n8f…/tamias/v5` under
+  someone else's namespace, deployed by gnodev's own key.
+- Examples load lazily ("packages will be loaded only upon a request"). The realm's genesis deploy is type-checked
+  first and fails: `could not import gno.land/p/nt/avl/v0 (unknown import path ...)`. `-paths gno.land/p/nt/avl/v0`
+  does not help (it only sets the creator). `-extra-root $GNOROOT/examples/gno.land/p/nt/avl/v0` eager-loads it and
+  the realm deploys.
+- `-add-account <bech32>=<coins>` premines an address. The RPC answers CORS with `Access-Control-Allow-Origin: *`, so
+  the web app reads it straight from the browser.
+- gnodev logs its default deployer's recovery phrase at start-up (a public test key). The compose setup never uses it.

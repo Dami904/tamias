@@ -146,9 +146,17 @@ the old one.
 - It mirrors `Pay`'s steps in TypeScript (replay, checks, approval rule, pending cap, history cap). The checks
   themselves run in the realm's policy package on-chain; the step order is covered by unit tests, not by a live `Pay`.
 
+## Local setup (docker compose)
+
+- gnodev keeps the chain in memory: stopping the `chain` container loses it. The seed checks the chain and seeds
+  again on the next `up`.
+- Adena is not configured for the local chain; the desk reads it, but signing owner actions there needs Adena pointed
+  at `http://localhost:26657` (chain id `dev`).
+- The realm's `avl` dependency is loaded with `-extra-root`, because gnodev loads examples lazily and the genesis
+  deploy type-checks before a lazy load happens (see API_NOTES).
+
 ## Not done
 
-- No Docker setup yet: a one-command local chain (gnodev) with the web app is written up as a follow-up, not shipped.
 - `tamias-client` is not published to npm yet.
 
 - No mainnet deployment.

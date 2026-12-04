@@ -1,0 +1,65 @@
+# One command, a local Tamias: `docker compose up --build`, then open
+#   http://localhost:5173        the web app (desk, verify, Try to break it)
+#   http://localhost:8888        gnoweb: the realm's own pages
+#   http://localhost:26657       the chain's RPC
+# A local gnodev chain (Gno v1.8.0, the release Onyx runs) with this repo's
+# policy package and realm, three throwaway keys, and a demo job seeded like
+# Onyx job 2. Nothing here touches Onyx or any real key.
+name: tamias
+
+services:
+  keys:
+    build: { context: ., dockerfile: docker/gno.Dockerfile }
+    image: tamias-gno:v1.8.0
+    command: ["bash", "/repo/scripts/dev-keys.sh"]
+    volumes:
+      - keys:/keys
+      - ./scripts:/repo/scripts:ro
+
+  chain:
+    image: tamias-gno:v1.8.0
+    depends_on:
+      keys: { condition: service_completed_successfully }
+    command:
+      - bash
+      - -c
+      - >-
+        . /keys/accounts.env &&
+        exec gnodev local -interactive=false
+        -extra-root /gno/examples/gno.land/p/nt/avl/v0
+        -add-account "$$OWNER=100000000000ugnot"
+        -add-account "$$AGENT=100000000000ugnot"
+        -add-account "$$SHOP=1000000ugnot"
+        -node-rpc-listener 0.0.0.0:26657
+        -web-listener 0.0.0.0:8888
+        /repo/gno/p/policy /repo/gno/r/tamias
+    volumes:
+      - keys:/keys:ro
+      - ./gno:/repo/gno:ro
+    ports: ["26657:26657", "8888:8888"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:26657/status"]
+      interval: 3s
+      retries: 60
+
+  seed:
+    image: tamias-gno:v1.8.0
+    depends_on:
+      chain: { condition: service_healthy }
+    environment:
+      GNO_RPC: http://chain:26657
+    command: ["bash", "/repo/scripts/dev-seed.sh"]
+    volumes:
+      - keys:/keys
+      - ./scripts:/repo/scripts:ro
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    volumes:
+      - keys:/keys:ro
+    ports: ["5173:4173"]
+
+volumes:
+  keys: {}

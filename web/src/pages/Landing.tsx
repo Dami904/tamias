@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CHECKS } from "tamias-client";
 import type { Decision, Home, Job } from "tamias-client";
 import { tamias } from "../chain/tamias";
-import { DEMO_JOB, REPO } from "../config";
+import { CHAIN_NAME, DEMO_JOB, NETWORK_LABEL, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
 import { Guilloche, Mark } from "../ui/art";
 import { Eyebrow, Gnot, Num, Skeleton } from "../ui/bits";
@@ -98,7 +98,7 @@ function Hero({ live }: { live: Live | null }) {
     <section className="hero">
       <div className="hero-copy">
         <a className="newsflag" href={href.desk()}>
-          <span>LIVE</span> Running on the Gno.land Onyx testnet <i>▸</i>
+          <span>LIVE</span> Running on the Gno.land {NETWORK_LABEL} <i>▸</i>
         </a>
         <h1 className="hero-title">
           Your agents spend.
@@ -240,8 +240,8 @@ function Exhibit({ live, failed }: { live: Live | null; failed: boolean }) {
         </h2>
         <p>
           This is not a mock-up. The receipt on the right is the newest refusal stored by the realm, fetched
-          from Onyx when you opened this page. It shows the checks that passed, the one that said no, and the
-          limit it hit.
+          from {CHAIN_NAME} when you opened this page. It shows the checks that passed, the one that said no,
+          and the limit it hit.
         </p>
         {live?.exhibit && (
           <div className="exhibit-actions">
@@ -375,7 +375,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="foot-fine">
-        Runs on the Onyx testnet with test GNOT. Nothing is signed until you approve it in Adena.
+        Runs on the {NETWORK_LABEL} with test GNOT. Nothing is signed until you approve it in Adena.
       </p>
     </footer>
   );

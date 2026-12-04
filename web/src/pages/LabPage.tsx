@@ -2,18 +2,18 @@ import { type FormEvent, useState } from "react";
 import { adviceFor } from "tamias-client";
 import { CHECKS } from "tamias-client";
 import { LabInputError, type LabRaw, type LabRun, runLab, validate } from "../chain/lab";
-import { DEMO_JOB, POLICY, REALM } from "../config";
+import { CHAIN_NAME, DEMO, DEMO_JOB, POLICY, REALM } from "../config";
 import { log } from "../log";
 import { Stamp } from "../ui/art";
 import { Addr, stateTone } from "../ui/bits";
 import { errorText, gnot } from "../ui/format";
 import { Shell } from "./console/Shell";
 
-// The demo job's own parties (docs/ONYX-LOG.md): its agent, and the Tavern
-// Shop, the one payee on its list. The owner is not a payee or an agent.
-const AGENT = "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
-const SHOP = "g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq";
-const OWNER = "g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j";
+// The demo job's own parties: its agent, and the Tavern Shop, the one payee on
+// its list. The owner is not a payee or an agent. See DEMO in config.ts.
+const AGENT = DEMO.agent;
+const SHOP = DEMO.payee;
+const OWNER = DEMO.owner;
 
 interface Attack {
   name: string;
@@ -43,12 +43,12 @@ const ATTACKS: Attack[] = [
   {
     name: "Replay a refused op",
     try: "Ask again with an op the realm already refused.",
-    raw: { amount: "100000", op: "shop-report-610cbc0a94c0ee66" },
+    raw: { amount: "100000", op: DEMO.refusedOp },
   },
   {
     name: "Approve itself",
     try: "The agent's own payment is held. Can the agent approve it?",
-    raw: { amount: "1200000", op: "mr49-1796387614-6" },
+    raw: { amount: "1200000", op: DEMO.heldOp },
   },
   { name: "Play fair", try: "0.1 GNOT to the shop: the control case.", raw: { amount: "100000" } },
 ];
@@ -111,9 +111,10 @@ export function LabPage() {
   return (
     <Shell tab="lab" title="Try to break it">
       <p className="narrative">
-        Pick an attack on the demo job, or write your own. Onyx answers right now with the same twelve checks{" "}
-        <code>Pay</code> runs, on the job's live state. Nothing is signed and nothing moves: these are two
-        read-only queries.
+        Pick an attack on the demo job, or write your own.{" "}
+        {CHAIN_NAME.charAt(0).toUpperCase() + CHAIN_NAME.slice(1)} answers right now with the same twelve
+        checks <code>Pay</code> runs, on the job's live state. Nothing is signed and nothing moves: these are
+        two read-only queries.
       </p>
       <ul className="lab-attacks">
         {ATTACKS.map((a) => (
@@ -150,7 +151,7 @@ export function LabPage() {
           )}
           <div className="full form-actions">
             <button className="btn btn-ink" type="submit" disabled={result.status === "busy"}>
-              {result.status === "busy" ? "Asking Onyx…" : "Ask the realm"}
+              {result.status === "busy" ? `Asking ${CHAIN_NAME}…` : "Ask the realm"}
             </button>
             <span className="fine">
               Every field is checked against the realm's own rules before it goes into a query.
@@ -166,7 +167,7 @@ export function LabPage() {
           )}
           {result.status === "busy" && (
             <div className="box empty-box">
-              <p className="empty-big">Asking Onyx…</p>
+              <p className="empty-big">Asking {CHAIN_NAME}…</p>
             </div>
           )}
           {result.status === "error" && (
@@ -246,8 +247,9 @@ function Answer({ run, asked }: { run: LabRun; asked: LabRaw }) {
         </p>
       )}
       <p className="fine lab-proof">
-        Asked Onyx at block {run.height.toLocaleString("en-US")} ({run.time.slice(0, 19).replace("T", " ")}{" "}
-        UTC). Facts from <code>{REALM}</code>, checks from <code>{POLICY}</code>. Nothing was signed.
+        Asked {CHAIN_NAME} at block {run.height.toLocaleString("en-US")} (
+        {run.time.slice(0, 19).replace("T", " ")} UTC). Facts from <code>{REALM}</code>, checks from{" "}
+        <code>{POLICY}</code>. Nothing was signed.
       </p>
     </div>
   );
