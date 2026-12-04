@@ -224,3 +224,12 @@ Measured against `https://rpc.onyx.testnets.gno.land:443` from `http://localhost
   Inputs to `Receipt` are checked against the realm's op-id rule and the address shape before they go into the
   expression.
 - **`status`:** `result.sync_info.latest_block_height` (a string) gives the current block.
+
+## v4 deploy (Dec 4 2026)
+
+`scripts/deploy-onyx.sh realm` for `.../tamias/v4` (realm only; it imports the unchanged `policy/v2`). The first try
+failed in simulation: gas used 61,936,666 against 60,000,000 wanted, so nothing was broadcast and nothing was
+charged. The script now asks for 70,000,000. The second try landed at height 1616846 (tx
+`vfQhgj2/xEiV+Rc4vtk8dFmBBmWDiJyNnosEs0RhZGo=`, gas 61,936,656). It was `inert` for about 30 s, then `live`. Owner
+balance before was 10,265,400 ugnot and after was 3,670,300 ugnot, so the deploy cost about 6.6 GNOT (fee plus storage
+deposit). The new realm renders "No jobs yet" and is solvent at zero.
