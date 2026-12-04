@@ -2,7 +2,7 @@ import type { Home, Job } from "../../chain/pages";
 import { tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Chip, ErrorBox, Gnot, Meter, Num, Skeleton } from "../../ui/bits";
-import { gnot } from "../../ui/format";
+import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
 import { Shell } from "./Shell";
@@ -167,7 +167,8 @@ function DeskBody({ d }: { d: Data }) {
 
 /** The decisions as a terminal log, newest first. */
 export function AuditLog({ jobs, title = "Audit log" }: { jobs: Job[]; title?: string }) {
-  const feed = tamias.feed(jobs);
+  // Newest first across jobs once times are known; undated rows go to the end.
+  const feed = tamias.feed(jobs).sort((a, b) => (b.time ?? 0) - (a.time ?? 0));
   return (
     <section className="terminal">
       <header>
@@ -178,6 +179,7 @@ export function AuditLog({ jobs, title = "Audit log" }: { jobs: Job[]; title?: s
         {feed.map((x) => (
           <li key={`${x.jobId}-${x.seq}`}>
             <a href={href.decision(x.jobId, x.seq)}>
+              <span className="t-time">{stamp(x.time) || "·"}</span>
               <span className="t-id">
                 J{x.jobId}·{String(x.seq).padStart(3, "0")}
               </span>

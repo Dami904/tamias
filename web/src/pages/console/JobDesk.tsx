@@ -5,7 +5,7 @@ import { ADDR_RE, tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Receipt } from "../../ui/Receipt";
 import { Addr, CheckStrip, Chip, ErrorBox, Meter, OUTCOME_LABEL, Skeleton } from "../../ui/bits";
-import { gnot } from "../../ui/format";
+import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
 import { useWallet } from "../../ui/wallet";
@@ -130,9 +130,14 @@ function QueueCard({ job, d, on }: { job: Job; d: DecisionRow; on: boolean }) {
       <span className="qrow-n num">№{String(d.seq).padStart(3, "0")}</span>
       <span className="qrow-who">
         {seat?.label ? <b>{seat.label}</b> : <code>{d.agent}</code>}
-        <small>{d.outcome === "refused" && d.reason ? d.reason : OUTCOME_LABEL[d.outcome]}</small>
+        <small>
+          {d.outcome === "refused" && d.reason ? d.reason : OUTCOME_LABEL[d.outcome]}
+          {d.time ? <time dateTime={new Date(d.time * 1000).toISOString()}> · {stamp(d.time)}</time> : null}
+        </small>
       </span>
-      <span className="qrow-amt num">{gnot(d.amount)}</span>
+      <span className="qrow-amt num">
+        <span className="qrow-gnot">{gnot(d.amount)}</span>
+      </span>
     </a>
   );
 }

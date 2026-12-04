@@ -29,6 +29,20 @@ export function when(unix: number): string {
   });
 }
 
+/** A decision's time, short: "4 Dec, 09:04" in UTC. Empty while unknown. */
+export function stamp(unix: number | null): string {
+  if (!unix) return "";
+  const d = new Date(unix * 1000);
+  const day = d.toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const hm = d.toLocaleString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  });
+  return `${day}, ${hm}`;
+}
+
 /** An honest sentence for a failed read: what failed, not a generic "oops". */
 export function errorText(e: unknown): string {
   if (e instanceof RpcError) {

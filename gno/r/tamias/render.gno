@@ -202,13 +202,15 @@ func renderJob(j *Job) string {
 	if j.Compacted > 0 {
 		b.WriteString(strconv.Itoa(j.Compacted) + " older decisions compacted; receipts kept.\n\n")
 	}
-	b.WriteString("| # | | Agent | Payee | Amount | Reason |\n|---|---|---|---|---|---|\n")
+	// "When" is last so readers that take the first six columns by position keep working.
+	b.WriteString("| # | | Agent | Payee | Amount | Reason | When (unix) |\n|---|---|---|---|---|---|---|\n")
 	n := 0
 	j.Payments.ReverseIterate("", "", func(_ string, v any) bool {
 		x := v.(*Payment)
 		seq := strconv.FormatUint(x.Seq, 10)
 		b.WriteString("| [" + seq + "](:job/" + idStr(j.ID) + "/pay/" + seq + ") | " + mark(x.State) + " | " +
-			short(x.Agent) + " | " + short(x.Payee) + " | " + gnot(x.Amount) + " | " + x.Reason + " |\n")
+			short(x.Agent) + " | " + short(x.Payee) + " | " + gnot(x.Amount) + " | " + x.Reason + " | " +
+			strconv.FormatInt(x.At, 10) + " |\n")
 		n++
 		return n >= 20
 	})
@@ -375,7 +377,7 @@ func renderAgent(a address) string {
 	b.WriteString("Agent of **" + strconv.Itoa(n) + "** job(s) · paid out **" + gnot(spent) + "** in total\n\n")
 	b.WriteString("| Job | Title | Label | Role | Limit | Used | Spent | Status |\n|---|---|---|---|---|---|---|---|\n")
 	b.WriteString(rows.String())
-	b.WriteString("\n## Latest decisions\n\n| Job | # | | Payee | Amount | Reason |\n|---|---|---|---|---|---|\n")
+	b.WriteString("\n## Latest decisions\n\n| Job | # | | Payee | Amount | Reason | When (unix) |\n|---|---|---|---|---|---|---|\n")
 	shown := 0
 	jobs.ReverseIterate("", "", func(_ string, v any) bool {
 		j := v.(*Job)
@@ -389,7 +391,8 @@ func renderAgent(a address) string {
 			if x.Agent == a {
 				seq := strconv.FormatUint(x.Seq, 10)
 				b.WriteString("| " + idStr(j.ID) + " | [" + seq + "](:job/" + idStr(j.ID) + "/pay/" + seq + ") | " +
-					mark(x.State) + " | " + short(x.Payee) + " | " + gnot(x.Amount) + " | " + x.Reason + " |\n")
+					mark(x.State) + " | " + short(x.Payee) + " | " + gnot(x.Amount) + " | " + x.Reason + " | " +
+					strconv.FormatInt(x.At, 10) + " |\n")
 				shown++
 			}
 			return shown >= 20 || read >= agentScan

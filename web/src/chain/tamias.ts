@@ -59,9 +59,42 @@ export class Tamias {
     return parseHome(await this.render(""));
   }
 
+  // A decision's block time never changes, so once read it is kept for the session.
+  private readonly times = new Map<string, number>();
+
   async job(id: number): Promise<Job | null> {
     const md = await this.render(`job/${id}`);
-    return isNotFound(md) ? null : parseJob(md);
+    if (isNotFound(md)) return null;
+    const job = parseJob(md);
+    await this.dateDecisions(job);
+    return job;
+  }
+
+  /**
+   * Fills in decision times the job page didn't carry (the deployed v3 has no
+   * When column; newer realm source does) by reading each decision's own page,
+   * a few at a time. A page that can't be read leaves that time empty: the
+   * job still shows, undated, rather than failing.
+   */
+  private async dateDecisions(job: Job): Promise<void> {
+    const missing = job.decisions.filter((d) => d.time === null);
+    for (const d of missing) d.time = this.times.get(`${job.id}/${d.seq}`) ?? null;
+    const todo = missing.filter((d) => d.time === null);
+    for (let i = 0; i < todo.length; i += 5) {
+      await Promise.all(
+        todo.slice(i, i + 5).map(async (d) => {
+          try {
+            const page = await this.decision(job.id, d.seq);
+            if (!page) return;
+            d.time = page.time;
+            this.times.set(`${job.id}/${d.seq}`, page.time);
+          } catch {
+            // already logged by the RPC client; the row stays undated
+          }
+        }),
+      );
+    }
+    for (const d of job.decisions) if (d.time !== null) this.times.set(`${job.id}/${d.seq}`, d.time);
   }
 
   async decision(jobId: number, seq: number): Promise<Decision | null> {

@@ -35,6 +35,8 @@ export interface DecisionRow {
   payee: string; // shortened
   amount: bigint;
   reason: string;
+  /** Block time, unix seconds; null until known (v3 pages have no When column). */
+  time: number | null;
 }
 
 export interface Job {
@@ -146,13 +148,14 @@ export function parseJob(md: string): Job {
     used: gnotCell(used),
   }));
   const decisions = tableAfter(md, "## Latest decisions").map(
-    ([seq = "", mark = "", agent = "", payee = "", amount = "", reason = ""]): DecisionRow => ({
+    ([seq = "", mark = "", agent = "", payee = "", amount = "", reason = "", when = ""]): DecisionRow => ({
       seq: int(linkText(seq), "decision"),
       outcome: outcomeOf(mark),
       agent,
       payee,
       amount: gnotCell(amount),
       reason,
+      time: when.trim() ? int(when.trim(), "decision time") : null,
     }),
   );
   return {

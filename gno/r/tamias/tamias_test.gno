@@ -3,6 +3,7 @@ package tamias
 import (
 	"chain"
 	"chain/banker"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -545,6 +546,15 @@ func TestRenderChecksAgentAndTotals(cur realm, t *testing.T) {
 	}
 	if !strings.Contains(Render("job/"+idStr(id)), "(:agent/"+bot.String()+")") {
 		t.Fatal("job page must link agents to their page")
+	}
+	// Both decision lists end each row with the decision's block time, so a
+	// reader can date a decision without opening it.
+	at := " | " + strconv.FormatInt(time.Now().Unix(), 10) + " |\n"
+	if !strings.Contains(Render("job/"+idStr(id)), "| When (unix) |") || !strings.Contains(Render("job/"+idStr(id)), at) {
+		t.Fatalf("job page decisions lack their time:\n%s", Render("job/"+idStr(id)))
+	}
+	if !strings.Contains(ag, "| When (unix) |") || !strings.Contains(ag, at) {
+		t.Fatalf("agent page decisions lack their time:\n%s", ag)
 	}
 	if home := Render(""); !strings.Contains(home, "decisions recorded") {
 		t.Fatalf("home lacks totals:\n%s", home)

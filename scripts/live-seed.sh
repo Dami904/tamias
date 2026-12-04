@@ -10,6 +10,8 @@
 #        bash scripts/live-seed.sh run              # open, fund, and pay
 #        bash scripts/live-seed.sh fund <id> <ugnot> # one Fund call, full output
 #        bash scripts/live-seed.sh pays <id>        # only the agent's in-policy payments
+#        bash scripts/live-seed.sh topup <ugnot>    # agent key -> owner key, testnet GNOT
+#        bash scripts/live-seed.sh approve <id> <op> # owner approves a held payment
 #
 # Note: each write also locks a storage deposit on Onyx, so the owner spends far
 # more than the 0.04 GNOT fee per call (about 1.5 GNOT for open + agent + payee
@@ -60,6 +62,14 @@ case "${1:-check}" in
       -home "$KR" -insecure-password-stdin owner < "$H/secrets/passphrase" 2>&1 | grep -v -i passphrase | tail -15
     exit ;;
   pays) in_policy_pays "$2"; summary "$2"; exit ;;
+  topup) # topup <ugnot>: move testnet GNOT from the agent key to the owner key (the faucet allows one per day)
+    gnokey maketx send -to "$OWNER" -send "${2}ugnot" \
+      -gas-fee 20000ugnot -gas-wanted 2000000 -broadcast -chainid "$C" -remote "$R" \
+      -home "$KR" -insecure-password-stdin agent < "$H/secrets/passphrase" 2>&1 | grep -E 'OK!|TX HASH|Error|insufficient'
+    echo "owner now: $(balance $OWNER)"; exit ;;
+  approve) # approve <jobId> <op>: the owner approves the agent's held payment
+    call "Approve job $2 op $3" owner Approve "" "$2" "$AGENT" "$3"
+    echo "=== Solvency"; gnokey query vm/qeval -data "$P.Solvency()" -remote "$R" 2>&1 | tail -1; exit ;;
   run) ;;
   *) echo "(check only; pass 'run' to send)"; exit 0 ;;
 esac

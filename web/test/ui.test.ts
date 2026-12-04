@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { call, gasFor } from "../src/chain/adena";
-import { gnot, share } from "../src/ui/format";
+import { gnot, share, stamp } from "../src/ui/format";
 import { href, parseRoute } from "../src/ui/route";
 
 describe("routes", () => {
@@ -37,6 +37,14 @@ describe("routes", () => {
     expect(parseRoute(href.decision(2, 9))).toEqual({ name: "job", id: 2, seq: 9 });
     const v = href.verify({ job: "1", agent: "g1x", op: "smoke-1" });
     expect(parseRoute(v)).toEqual({ name: "verify", params: { job: "1", agent: "g1x", op: "smoke-1" } });
+  });
+});
+
+describe("decision times", () => {
+  it("prints UTC day and minute, and nothing while unknown", () => {
+    expect(stamp(1796316191)).toBe("3 Dec, 16:43"); // pay6 on job 1: 2026-12-03T16:43:11Z
+    expect(stamp(null)).toBe("");
+    expect(stamp(0)).toBe("");
   });
 });
 

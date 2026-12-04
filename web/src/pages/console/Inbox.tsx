@@ -1,5 +1,5 @@
 import { ErrorBox, Skeleton } from "../../ui/bits";
-import { gnot } from "../../ui/format";
+import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
 import { Shell, loadHeld } from "./Shell";
@@ -41,7 +41,10 @@ export function Inbox() {
                   </h3>
                   <p className="jobcard-amt num">{gnot(d.amount)}</p>
                 </div>
-                <p className="fine">Reserved, waiting for an approver. Open it to approve or reject.</p>
+                <p className="fine">
+                  {d.time ? `Asked ${stamp(d.time)} UTC. ` : ""}Reserved, waiting for an approver. Open it to
+                  approve or reject.
+                </p>
               </a>
             ))}
           </section>

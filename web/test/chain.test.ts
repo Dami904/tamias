@@ -34,6 +34,21 @@ describe("realm pages", () => {
     expect(j.decisions[5]).toMatchObject({ seq: 1, outcome: "paid", agent: "g1087raw…7mka" });
   });
 
+  it("leaves a decision's time empty on v3 pages, which have no When column", () => {
+    expect(parseJob(fx("job1")).decisions.every((d) => d.time === null)).toBe(true);
+  });
+
+  it("reads the When column (newer realm source)", () => {
+    const withWhen = fx("job1")
+      .replace(
+        "| Reason |\n|---|---|---|---|---|---|",
+        "| Reason | When (unix) |\n|---|---|---|---|---|---|---|",
+      )
+      .replace(/(\| AGENT_LIMIT_EXCEEDED \|)\n/, "$1 1796316191 |\n");
+    const d = parseJob(withWhen).decisions;
+    expect(d[0]).toMatchObject({ seq: 6, reason: "AGENT_LIMIT_EXCEEDED", time: 1796316191 });
+  });
+
   it("reads agent cells written as links (newer realm source)", () => {
     const linked = fx("job1").replace(/\| `(g1[a-z0-9]{38})` \| demo/, "| [`$1`](:agent/$1) | demo");
     expect(parseJob(linked).agents[0]?.address).toBe("g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka");
@@ -135,7 +150,12 @@ function fakeFetch(replies: (() => Response | Promise<Response>)[]) {
 
 const ok = (data: string) => () =>
   new Response(
-    JSON.stringify({ result: { response: { ResponseBase: { Data: btoa(data), Error: null } } } }),
+    // UTF-8 base64, as the node sends it: real pages carry ✅, … and the like.
+    JSON.stringify({
+      result: {
+        response: { ResponseBase: { Data: Buffer.from(data, "utf8").toString("base64"), Error: null } },
+      },
+    }),
     { status: 200 },
   );
 
@@ -179,6 +199,44 @@ describe("rpc", () => {
       })) as typeof fetch;
     const rpc = new Rpc({ url: "http://x", fetchImpl: impl, timeoutMs: 5, attempts: 1 });
     await expect(rpc.query("vm/qrender", "x")).rejects.toMatchObject({ kind: "timeout" });
+  });
+});
+
+describe("decision times on v3", () => {
+  // Answers by the path asked for: the job page, or any decision page (pay6's).
+  function routed() {
+    const paths: string[] = [];
+    const impl = (async (_u: unknown, init?: RequestInit) => {
+      const path = atob(JSON.parse(String(init?.body)).params.data).split(":")[1] ?? "";
+      paths.push(path);
+      return ok(path.includes("/pay/") ? fx("pay6") : fx("job1"))();
+    }) as typeof fetch;
+    return { impl, paths };
+  }
+
+  it("dates each decision from its own page, then from the cache", async () => {
+    const r = routed();
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: r.impl }), "gno.land/r/x/tamias/v3");
+    const j = await t.job(1);
+    expect(j?.decisions.map((d) => d.time)).toEqual(Array(6).fill(1796316191));
+    expect(r.paths.filter((p) => p.includes("/pay/"))).toHaveLength(6);
+    await t.job(1);
+    expect(r.paths.filter((p) => p.includes("/pay/"))).toHaveLength(6); // decisions never change their time
+  });
+
+  it("shows the job without times when a decision page can't be read", async () => {
+    const impl = (async (_u: unknown, init?: RequestInit) => {
+      const path = atob(JSON.parse(String(init?.body)).params.data);
+      if (path.includes("/pay/")) throw new TypeError("Failed to fetch");
+      return ok(fx("job1"))();
+    }) as typeof fetch;
+    const t = new Tamias(
+      new Rpc({ url: "http://x", fetchImpl: impl, attempts: 1 }),
+      "gno.land/r/x/tamias/v3",
+    );
+    const j = await t.job(1);
+    expect(j?.decisions).toHaveLength(6);
+    expect(j?.decisions.every((d) => d.time === null)).toBe(true);
   });
 });
 

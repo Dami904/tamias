@@ -1999,7 +1999,7 @@ a.box:hover {
 
 .terminal a {
   display: grid;
-  grid-template-columns: 76px 80px minmax(0, 1.4fr) 90px minmax(0, 1fr);
+  grid-template-columns: 104px 76px 80px minmax(0, 1.4fr) 90px minmax(0, 1fr);
   gap: 12px;
   padding: 5px 16px;
   text-decoration: none;
@@ -2043,7 +2043,7 @@ a.box:hover {
 
 .panes {
   display: grid;
-  grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.4fr) minmax(250px, 0.75fr);
+  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.35fr) minmax(250px, 0.7fr);
   gap: 32px;
   align-items: start;
 }
@@ -2169,10 +2169,12 @@ a.box:hover {
 
 .qrow-who small {
   font: 600 11px / 1.4 var(--mono);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.qrow-who time {
   white-space: nowrap;
 }
 
@@ -2185,11 +2187,26 @@ a.box:hover {
 }
 
 .qrow-amt {
+  display: grid;
+  justify-items: end;
   font-size: 18px;
   font-weight: 700;
 }
 
-.q-refused .qrow-amt {
+.qrow-who time {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.qrow.is-on .qrow-who time {
+  color: #b9b3a6;
+}
+
+.t-time {
+  color: #8a948c;
+}
+
+.q-refused .qrow-gnot {
   text-decoration: line-through;
   text-decoration-color: var(--red);
   text-decoration-thickness: 2px;
@@ -2691,7 +2708,7 @@ p.form-err {
     overflow: visible;
   }
   .terminal a {
-    grid-template-columns: 70px 72px 1fr 70px;
+    grid-template-columns: 96px 70px 72px 1fr 70px;
   }
   .t-why {
     display: none;
@@ -2736,7 +2753,7 @@ p.form-err {
     grid-template-columns: 1fr;
   }
   .terminal a {
-    grid-template-columns: 64px 70px 1fr;
+    grid-template-columns: 88px 64px 70px 1fr;
   }
   .t-who {
     display: none;

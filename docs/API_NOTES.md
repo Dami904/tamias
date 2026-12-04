@@ -91,8 +91,12 @@ A paying call costs about 0.015 GNOT in fees at the floor price plus its storage
 - While the job was unfunded, every `Pay` was refused `JOB_UNDERFUNDED` and stored with that reason; nothing moved.
 - After funding: three in-policy payments `PAID` (0.4, 0.75, 0.3), 1.2 `PENDING_APPROVAL` (threshold 1), 2.0
   `PER_TX_CAP_EXCEEDED` (cap 1.5), 0.1 to the owner's address `PAYEE_NOT_ALLOWED`. `Solvency()` 3,450,000.
-- The held op (`mr49-1796375075-6`) is left for the owner to approve or reject in the desk. The owner key ended with
-  216,400 ugnot, too little for an `Approve` (it writes); top it up first.
+- The owner key ended with 216,400 ugnot, too little for an `Approve` (it writes). The agent faucet refused a second
+  top-up for the owner the same day (HTTP 429, `per_address`, retry after 86,400 s), so 2 GNOT went agent → owner with
+  `live-seed.sh topup`. Then `Approve(2, agent, "mr49-1796375075-6")` returned `PAID`; `Solvency()` 2,250,000.
+- The v3 job page's decision table has no time column, so the web app reads each decision's own page for its
+  `Time (unix)` (5 at a time, cached for the session). The realm source now adds a `When (unix)` column to the job
+  and agent decision tables; the web app reads it when present.
 
 ## Agent faucet
 
