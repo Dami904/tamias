@@ -2,6 +2,7 @@ import { AgentPage } from "./pages/AgentPage";
 import { LabPage } from "./pages/LabPage";
 import { Landing } from "./pages/Landing";
 import { NotFoundBody } from "./pages/NotFound";
+import { ShopPage } from "./pages/ShopPage";
 import { VerifyPage } from "./pages/VerifyPage";
 import { Desk } from "./pages/console/Desk";
 import { Inbox } from "./pages/console/Inbox";
@@ -27,6 +28,8 @@ function Page() {
       return <JobDesk key={route.id} id={route.id} seq={route.seq} />;
     case "agent":
       return <AgentPage key={route.address} address={route.address} />;
+    case "shop":
+      return <ShopPage />;
     case "lab":
       return <LabPage />;
     case "verify":

@@ -11,6 +11,8 @@ export const POLICY: string =
 export const CHAIN_NAME: string = env.VITE_TAMIAS_CHAIN_NAME ?? "Onyx";
 export const NETWORK_LABEL: string = env.VITE_TAMIAS_NETWORK_LABEL ?? "Onyx testnet";
 export const GNOWEB: string = env.VITE_TAMIAS_GNOWEB ?? "https://onyx.testnets.gno.land";
+/** The demo seller's API (seller/). Empty means this build has no shop. */
+export const SHOP_URL: string = env.VITE_TAMIAS_SHOP_URL ?? "https://tamias-tavern-shop.onrender.com";
 export const REPO = "https://github.com/Dami904/tamias";
 export const NPM = "https://www.npmjs.com/package/tamias-client";
 export const CHAIN_ID: string = env.VITE_TAMIAS_CHAIN_ID ?? "onyx-1";

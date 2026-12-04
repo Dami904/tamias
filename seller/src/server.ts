@@ -18,6 +18,10 @@ export type Deps = {
   readReceipt?: (job: string, agent: string, op: string) => Promise<ReceiptResult>;
 };
 
+// The web shop page calls this API from another origin. There are no cookies or
+// sessions here: what proves an offer is the claim token the caller sends.
+const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "retry-after" };
+
 function send(
   res: ServerResponse,
   status: number,
@@ -25,7 +29,12 @@ function send(
   headers: Record<string, string> = {},
 ): void {
   const text = JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
-  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers });
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+    ...CORS,
+    ...headers,
+  });
   res.end(text);
 }
 
@@ -115,6 +124,15 @@ export function createShop(deps: Deps): Server {
 
   return createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://shop.local");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        ...CORS,
+        "access-control-allow-methods": "GET",
+        "access-control-allow-headers": "x-tamias-claim",
+        "access-control-max-age": "600",
+      });
+      return res.end();
+    }
     if (req.method !== "GET") return send(res, 405, { error: "method_not_allowed" });
     if (url.pathname === "/") {
       return send(res, 200, {

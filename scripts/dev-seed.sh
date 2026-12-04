@@ -54,6 +54,7 @@ gnokey query vm/qeval -data "$P.Solvency()" -remote "$R" 2>&1 | sed -n '/^data: 
 cat > "$KEYS/web.env" <<EOF
 VITE_TAMIAS_RPC=http://localhost:26657
 VITE_TAMIAS_GNOWEB=http://localhost:8888
+VITE_TAMIAS_SHOP_URL=http://localhost:8787
 VITE_TAMIAS_CHAIN_ID=$C
 VITE_TAMIAS_CHAIN_NAME="the local chain"
 VITE_TAMIAS_NETWORK_LABEL="local gnodev chain"

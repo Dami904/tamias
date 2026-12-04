@@ -44,8 +44,8 @@ export class WalletError extends Error {
   }
 }
 
-/** The realm functions this site signs: owner and approver actions, never an agent's Pay. */
-export type Func = Exclude<ClientFunc, "Pay">;
+/** The realm functions this site signs: owner and approver actions, and Pay on the shop page. */
+export type Func = ClientFunc;
 
 /** Builds a checked MsgCall to this site's realm. `send` is ugnot (Fund only). */
 export function call(caller: string, func: Func, args: string[], send = 0n): MsgCall {

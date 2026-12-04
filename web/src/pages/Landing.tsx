@@ -78,6 +78,7 @@ export function SiteHeader() {
       <nav className="site-nav" aria-label="Site">
         <a href="#questions">How it works</a>
         <a href={href.lab()}>Try to break it</a>
+        <a href={href.shop()}>Shop</a>
         <a href={href.verify()}>Verify a receipt</a>
         <a href={NPM} target="_blank" rel="noreferrer">
           SDK
@@ -356,6 +357,7 @@ export function SiteFooter() {
           <a href={href.inbox()}>Approvals</a>
           <a href={href.verify()}>Verify a receipt</a>
           <a href={href.lab()}>Try to break it</a>
+          <a href={href.shop()}>Tavern Shop</a>
         </div>
         <div>
           <h4>Build</h4>

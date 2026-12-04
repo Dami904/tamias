@@ -123,6 +123,12 @@ the old one.
   can't be collected there; the payment itself is still on-chain. For anything beyond the demo, set
   `SHOP_DATA_FILE` to a persistent disk.
 
+- The shop page keeps an offer's claim token in the browser's local storage. Another browser can't collect it, and
+  anyone who can read that storage can. Clearing site data after paying loses the pickup; the payment stays on-chain.
+- Paying through Adena from the shop page has not been tried with a real wallet. The offer, check, terminal-payment,
+  refusal and collection steps were run end to end on the local chain.
+- The shop's API allows calls from any origin. It has no cookies or sessions, and anyone can ask it for offers.
+
 ## Operator (demo agent)
 
 - It signs with `gnokey` through `scripts/live-pay.sh`, which reads the agent key from a local keyring. That is fine on

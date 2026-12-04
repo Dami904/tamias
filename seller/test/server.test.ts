@@ -139,3 +139,30 @@ describe("Tavern Shop flow", () => {
     expect((await fetch(`${base}/item/joke`, { headers: { "x-tamias-claim": "garbage" } })).status).toBe(400);
   });
 });
+
+describe("calls from a browser", () => {
+  it("answers the preflight and lets a page read offers and retry-after", async () => {
+    const chain: Chain = { result: { kind: "unavailable", reason: "timeout" }, calls: 0 };
+    const { server, base } = await start(chain);
+    close = () => server.close();
+
+    const pre = await fetch(`${base}/item/joke`, { method: "OPTIONS" });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get("access-control-allow-origin")).toBe("*");
+    expect(pre.headers.get("access-control-allow-methods")).toBe("GET");
+    expect(pre.headers.get("access-control-allow-headers")).toBe("x-tamias-claim");
+
+    const offer = await fetch(`${base}/item/joke`);
+    expect(offer.headers.get("access-control-allow-origin")).toBe("*");
+    expect(offer.headers.get("access-control-expose-headers")).toBe("retry-after");
+    // A preflight is not a purchase: it issues nothing and reads nothing.
+    expect(chain.calls).toBe(0);
+  });
+
+  it("still refuses writes", async () => {
+    const chain: Chain = { result: { kind: "unavailable", reason: "timeout" }, calls: 0 };
+    const { server, base } = await start(chain);
+    close = () => server.close();
+    expect((await fetch(`${base}/item/joke`, { method: "POST" })).status).toBe(405);
+  });
+});

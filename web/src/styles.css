@@ -2743,3 +2743,82 @@ p.form-err {
   border-color: var(--red);
   box-shadow: 0 0 0 2px var(--red);
 }
+
+/* Tavern Shop */
+.shop-shelf {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.shop-item {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.shop-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  justify-self: stretch;
+}
+
+.shop-item-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.shop-locked {
+  justify-self: stretch;
+  margin: 0;
+  padding: 22px 14px;
+  text-align: center;
+  color: var(--ink-2);
+  border: 1.5px dashed var(--ink);
+  border-radius: 10px;
+}
+
+.shop-buy,
+.shop-receipt {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.shop-buy p {
+  margin: 0;
+}
+
+.shop-form,
+.shop-cli {
+  justify-self: stretch;
+}
+
+.shop-cli pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 500 12px / 1.5 var(--mono);
+}
+
+.shop-addr {
+  overflow-wrap: anywhere;
+}
+
+.shop-content {
+  margin: 0;
+  font: italic 22px / 1.35 "Instrument Serif", serif;
+}
+
+.shop-how {
+  padding: 18px;
+}

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 236 passing" src="https://img.shields.io/badge/tests-236%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 252 passing" src="https://img.shields.io/badge/tests-252%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -33,13 +33,15 @@ log.
 These are real chain state, rendered by gnoweb, not snapshots.
 
 **Web app:** [tamias-gno.vercel.app](https://tamias-gno.vercel.app) reads the same realm straight from the Onyx RPC
-in your browser. Owner actions are signed in Adena. **Tavern Shop:**
-[tamias-tavern-shop.onrender.com](https://tamias-tavern-shop.onrender.com/catalog), the demo seller. It is on Render's
-free plan, so the first request after it has been idle takes about a minute.
+in your browser. Owner actions, and `Pay` on the shop page, are signed in Adena. **Tavern Shop:**
+[tamias-gno.vercel.app/shop](https://tamias-gno.vercel.app/shop), the demo seller's shelf: take an offer, pay it from
+your own job (Adena, or the shown `gnokey` command), and the item unlocks only once the chain shows `PAID`. Its API
+([tamias-tavern-shop.onrender.com](https://tamias-tavern-shop.onrender.com/catalog)) is on Render's free plan, so the
+first request after it has been idle takes about a minute.
 
 | | |
 |---|---|
-| Tests | **236 passing**: 64 Gno (50 unit + 14 filetests), 172 TypeScript |
+| Tests | **252 passing**: 64 Gno (50 unit + 14 filetests), 188 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
 | Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent buying from the hosted shop (v4, v5); an MCP agent via gnomcp (v3) |
@@ -298,11 +300,11 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [attack_test.gno](gno/r/tamias/attack_test.gno) | 5 | Replay with different terms, `MaxInt64`/`MinInt64` amounts, Markdown injection in pages, bounded lists, junk denoms |
 | [history_test.gno](gno/r/tamias/history_test.gno) | 7 | Old records shrink to receipts that still answer replays; held payments are never compacted; the 10,000-decision cap; real reasons at the cap; per-agent-tree refusal budget; revoked agents not stored; Close after compaction |
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
-| [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
+| [seller/test](seller/test) | 44 | 402 offers, claim tokens, receipt parsing, browser preflight; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
 | [client/test](client/test) | 105 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, advice for every code the realm can return (read from its Gno source), the lab's 16 expression-injection attempts refused, its verdicts in `Pay`'s order, the exact `MsgCall` for `Pay` and `Approve`, a wallet sees only its own jobs and approvals |
-| [web/test](web/test) | 12 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates |
-| **Total** | **236** | 64 Gno, 172 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
+| [web/test](web/test) | 26 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates, shop offers that don't match the realm or listed price refused before signing |
+| **Total** | **252** | 64 Gno, 188 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -392,6 +394,7 @@ reject) are signed in the Adena wallet; the site never holds a key.
 | `/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
 | `/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
 | `/lab` | Try to break it: pick an attack (a stranger, an unlisted payee, over the cap, past the limit, a negative or int64-max amount, a replay, an agent approving itself) or write your own, and the live realm answers with the checks `Pay` would run. Two read-only queries; nothing is signed |
+| `/shop` | The Tavern Shop: take an offer, check it against your job, pay it in Adena or with the shown `gnokey` command, and collect once the receipt reads `PAID` |
 
 Old `/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
 exact message it sends, but has not yet been run against a real Adena extension.
@@ -464,7 +467,7 @@ PLAN.md              build plan and schedule
 docker compose up --build
 ```
 
-Then open http://localhost:5173 (the web app: desk, verify, Try to break it), http://localhost:8888 (gnoweb, the
+Then open http://localhost:5173 (the web app: desk, verify, Try to break it, the shop on port 8787), http://localhost:8888 (gnoweb, the
 realm's own pages) or http://localhost:26657 (RPC). It starts a local gnodev chain from the Gno v1.8.0 release (the one
 Onyx runs; binaries checksum-verified) with this repo's policy package and realm. It makes three throwaway keys, whose
 recovery phrases are never printed or kept, and seeds a demo job the same way Onyx job 2 was seeded: six buys, one

@@ -16,6 +16,7 @@ describe("routes", () => {
     expect(parseRoute("/app/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
     expect(parseRoute("/agent/g1abc")).toEqual({ name: "agent", address: "g1abc" });
     expect(parseRoute("/lab")).toEqual({ name: "lab" });
+    expect(parseRoute("/shop")).toEqual({ name: "shop" });
     expect(parseRoute("/lab/x")).toEqual({ name: "notfound", path: "lab/x" });
     expect(parseRoute("/verify?job=1&op=a-b")).toEqual({ name: "verify", params: { job: "1", op: "a-b" } });
   });

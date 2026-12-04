@@ -2,6 +2,7 @@
 #   http://localhost:5173        the web app (desk, verify, Try to break it)
 #   http://localhost:8888        gnoweb: the realm's own pages
 #   http://localhost:26657       the chain's RPC
+#   http://localhost:8787        the Tavern Shop's API (the web app's /shop page)
 # A local gnodev chain (Gno v1.8.0, the release Onyx runs) with this repo's
 # policy package and realm, three throwaway keys, and a demo job seeded like
 # Onyx job 2. Nothing here touches Onyx or any real key.
@@ -52,6 +53,17 @@ services:
     volumes:
       - keys:/keys
       - ./scripts:/repo/scripts:ro
+
+  shop:
+    build: { context: ., dockerfile: docker/seller.Dockerfile }
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    environment:
+      GNO_RPC: http://chain:26657
+      TAMIAS_REALM: gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5
+    volumes:
+      - keys:/keys:ro
+    ports: ["8787:8787"]
 
   web:
     build: { context: ., dockerfile: docker/web.Dockerfile }
