@@ -30,6 +30,11 @@ log.
 
 These are real chain state, rendered by gnoweb, not snapshots.
 
+**Web app:** [tamias-gno.vercel.app](https://tamias-gno.vercel.app) reads the same realm straight from the Onyx RPC
+in your browser. Owner actions are signed in Adena. **Tavern Shop:**
+[tamias-tavern-shop.onrender.com](https://tamias-tavern-shop.onrender.com/catalog), the demo seller. It is on Render's
+free plan, so the first request after it has been idle takes about a minute.
+
 | | |
 |---|---|
 | Tests | **153 passing**: 63 Gno (49 unit + 14 filetests), 90 TypeScript |
@@ -385,6 +390,7 @@ skill/tamias/        Claude Code skill for paying through gnomcp
 scripts/
   test.sh            gno fmt, lint, checklist patterns, test
   deploy-onyx.sh     deploys a package to Onyx (needs a funded key)
+  deploy-render.mjs  deploys the Tavern Shop to Render (needs a Render key in .env)
   live-*.sh / .mjs   live runs against Onyx: proof of every scene, seeding, smoke test, pay,
                      shop purchase, making a testnet key
 docs/                API_NOTES, ONYX-LOG, LIMITATIONS, THREAT_MODEL, SECURITY, DEMO, SUBMISSION

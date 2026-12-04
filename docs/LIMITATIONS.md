@@ -115,6 +115,10 @@ the old one.
 - If a receipt can't be read ("unavailable"), the shop never serves and never treats the payment as unpaid. The buyer
   retries the claim later.
 - Offers that are never claimed are dropped after 7 days.
+- The hosted copy (tamias-tavern-shop.onrender.com) is on Render's free plan. It sleeps after about 15 idle minutes,
+  and its disk is not kept across restarts or redeploys. An offer that was paid but not yet claimed when it restarts
+  can't be collected there; the payment itself is still on-chain. For anything beyond the demo, set
+  `SHOP_DATA_FILE` to a persistent disk.
 
 ## Operator (demo agent)
 

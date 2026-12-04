@@ -16,7 +16,8 @@ owner's rules, and writes down every "no".
 - Repo: https://github.com/Dami904/tamias
 - Live realm (Onyx): https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4
 - Live proof, every scene with its tx hash: https://github.com/Dami904/tamias/blob/main/docs/ONYX-LOG.md
-- Web app: [hosted URL]
+- Web app: https://tamias-gno.vercel.app
+- Tavern Shop (demo seller): https://tamias-tavern-shop.onrender.com/catalog
 - Demo video: [video URL]
 
 ## Description
