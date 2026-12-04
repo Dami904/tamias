@@ -20,7 +20,7 @@ addpkg() { # dir
   find "$dir" -maxdepth 1 -name '*.gno' ! -name '*_test.gno' ! -name '*_filetest.gno' -exec cp {} "$w"/ \;
   ls "$w"
   gnokey maketx addpkg -pkgpath "$path" -pkgdir "$w" -max-deposit 100000000ugnot \
-    -gas-fee 100000ugnot -gas-wanted 60000000 -broadcast -chainid "$C" -remote "$R" \
+    -gas-fee 100000ugnot -gas-wanted 70000000 -broadcast -chainid "$C" -remote "$R" \
     -home "$KR" -insecure-password-stdin owner < "$H/secrets/passphrase" 2>&1 \
     | grep -E 'GAS WANTED|GAS USED|HEIGHT|STORAGE|TOTAL|TX HASH|INFO|ERROR|error|panic' | head -12
   echo "=== status"
