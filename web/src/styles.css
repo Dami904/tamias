@@ -2589,6 +2589,24 @@ p.form-err {
   }
 }
 
+/* steps on a phone: three equal cells, number above its label */
+
+@media (max-width: 600px) {
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-wrap: nowrap;
+  }
+  .stepper li {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 6px;
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
 /* a receipt's total never breaks */
 
 .doc .big {
