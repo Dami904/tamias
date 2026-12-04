@@ -1,4 +1,4 @@
-import { log } from "../log";
+import { log } from "./log.js";
 
 // Read-only client for the Gno RPC (Tendermint2 JSON-RPC over HTTP).
 // Measured on Onyx (docs/API_NOTES.md): CORS allows any origin; abci_query

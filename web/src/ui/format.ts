@@ -1,4 +1,4 @@
-import { RpcError } from "../chain/rpc";
+import { RpcError } from "tamias-client";
 
 /** ugnot as a GNOT amount, exact: 1500000n → "1.5". */
 export function gnot(u: bigint): string {

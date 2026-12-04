@@ -64,13 +64,35 @@ The call returns `(state, reason)`:
 | `DENIED` + reason | Refused, and the refusal is on-chain | Tell the user the reason. Do not retry with a new op or a smaller split to get around it |
 | `PENDING_APPROVAL` | Held: the amount is reserved until an approver decides | Tell the user it needs approval. Check later with `Receipt` |
 
-Reasons you may see: `JOB_NOT_ACTIVE` (paused or closed), `JOB_EXPIRED`, `AGENT_NOT_IN_JOB`, `AGENT_REVOKED`,
-`INVALID_AMOUNT`, `PAYEE_NOT_ALLOWED`, `PER_TX_CAP_EXCEEDED`, `AGENT_LIMIT_EXCEEDED`, `CATEGORY_BUDGET_EXCEEDED`,
-`JOB_BUDGET_EXCEEDED`, `JOB_UNDERFUNDED`, `RATE_LIMITED`, `TOO_MANY_PENDING`. A refusal is the owner's rule working, not
-an error to fix. Report it, and leave changing the rules to the owner.
+Every reason, and what to do next. **Retryable** means a *new* op may pass later without anyone changing the rules;
+the same op always returns its stored result. A refusal is the owner's rule working, not an error to fix: report it,
+and leave changing the rules to the owner. The web app and the `tamias` client read the same table
+(`web/src/chain/advice.ts`); a test fails if it and the realm disagree.
+
+| Reason | Retryable | Waits on | What to do |
+|---|---|---|---|
+| `JOB_NOT_ACTIVE` | no | owner | Stop paying from this job. The owner can resume a paused job; a closed job never pays again |
+| `JOB_EXPIRED` | no | owner | Stop. The owner can move the expiry or open a new job |
+| `AGENT_NOT_IN_JOB` | no | owner | Check the job number and the signing key. Only the owner adds agents |
+| `AGENT_REVOKED` | no | nobody | Stop. Revocation is final |
+| `INVALID_AMOUNT` | no | you | Fix the amount: a positive whole number of ugnot |
+| `PAYEE_NOT_ALLOWED` | no | owner | Do not pay this address. Ask the owner to add it if it should be paid |
+| `PER_TX_CAP_EXCEEDED` | no | owner | Do not split the payment. Ask the owner |
+| `AGENT_LIMIT_EXCEEDED` | no | owner | Your limit is used up. Ask the owner (or your parent agent) |
+| `CATEGORY_BUDGET_EXCEEDED` | no | owner | Ask the owner. Do not relabel the payment |
+| `JOB_BUDGET_EXCEEDED` | no | owner | Ask the owner to raise the budget or open a new job |
+| `JOB_UNDERFUNDED` | yes | owner | Ask the owner to fund the job, then pay with a new op |
+| `RATE_LIMITED` | yes | time | Wait for the window to move on, then pay with a new op. `Left` in the receipt is the room now |
+| `TOO_MANY_PENDING` | yes | approver | 64 payments already wait. Try a new op after approvers clear some |
+| `HISTORY_FULL` | no | owner | The job is full. Ask the owner to open a new job |
+| `STALE_POLICY` | yes | you | The rules changed after the hold. Ask again with a new op under the new rules |
+| `REJECTED_BY_APPROVER` | no | nobody | An approver said no. Tell the user; do not ask again for the same thing |
+| `APPROVAL_EXPIRED` | yes | you | Nobody approved in time. Ask again with a new op if it is still needed |
+| `JOB_CLOSED` | no | nobody | The owner closed the job while it was held. Nothing moved |
 
 A held payment later shows in `Receipt` as `PAID` (approved), `REJECTED` (with `REJECTED_BY_APPROVER`, `STALE_POLICY`
-when the rules changed, `JOB_CLOSED`, or a rule that failed again) or `EXPIRED` (`APPROVAL_EXPIRED`).
+when the rules changed, `JOB_CLOSED`, or a rule that failed again) or `EXPIRED` (`APPROVAL_EXPIRED`). While it is
+`PENDING_APPROVAL`, even with `RATE_LIMITED` after a late approval, do not pay again.
 
 ## Buying from a seller (Tavern Shop style)
 

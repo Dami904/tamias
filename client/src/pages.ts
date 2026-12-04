@@ -1,5 +1,5 @@
-import type { State } from "./checks";
-import { codeText, gnotCell, linkText, parseGnot, tableAfter, unescapeMd } from "./markdown";
+import type { State } from "./checks.js";
+import { codeText, gnotCell, linkText, parseGnot, tableAfter, unescapeMd } from "./markdown.js";
 
 export type Outcome = "paid" | "refused" | "held" | "expired";
 

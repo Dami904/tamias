@@ -1,4 +1,4 @@
-import { REALM, RPC_URL } from "../config";
+import { ONYX } from "./onyx.js";
 import {
   type AgentRow,
   type Decision,
@@ -12,8 +12,8 @@ import {
   parseJob,
   parseOwner,
   shortAddr,
-} from "./pages";
-import { Rpc, RpcError } from "./rpc";
+} from "./pages.js";
+import { Rpc, RpcError } from "./rpc.js";
 
 // The same rule the realm applies to op ids (guard.gno mustName), and the
 // shape of a gno.land address. Inputs are checked before they are put into a
@@ -39,8 +39,8 @@ export interface FeedItem extends DecisionRow {
 
 export class Tamias {
   constructor(
-    private readonly rpc: Rpc = new Rpc({ url: RPC_URL }),
-    readonly realm: string = REALM,
+    private readonly rpc: Rpc = new Rpc({ url: ONYX.rpc }),
+    readonly realm: string = ONYX.realm,
   ) {}
 
   private render(path: string): Promise<string> {
@@ -167,5 +167,3 @@ export class Tamias {
     return view;
   }
 }
-
-export const tamias = new Tamias();

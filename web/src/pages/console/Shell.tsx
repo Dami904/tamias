@@ -7,7 +7,7 @@ import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
 import { useWallet } from "../../ui/wallet";
 
-type Tab = "desk" | "inbox" | "new" | "verify" | "agent" | "job";
+type Tab = "desk" | "inbox" | "new" | "verify" | "lab" | "agent" | "job";
 
 /** Held payments in the connected wallet's own jobs, for the Inbox badge and page. */
 export async function loadHeld(owner: string | null) {
@@ -20,6 +20,7 @@ const ICONS = {
   inbox: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5",
   new: "M12 5v14M5 12h14",
   verify: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM8.5 12l2.5 2.5 4.5-5",
+  lab: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
 } as const;
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -65,6 +66,9 @@ export function Shell({
           </a>
           <a className={tab === "verify" ? "on" : ""} href={href.verify()}>
             <Icon name="verify" /> Verify
+          </a>
+          <a className={tab === "lab" ? "on" : ""} href={href.lab()}>
+            <Icon name="lab" /> Break it
           </a>
         </nav>
         <div className="side-wallet">

@@ -1,5 +1,6 @@
-import { CHECKS, afterChecks, checkResults } from "../chain/checks";
-import type { Decision } from "../chain/pages";
+import { adviceFor } from "tamias-client";
+import { CHECKS, afterChecks, checkResults } from "tamias-client";
+import type { Decision } from "tamias-client";
 import { realmVersion } from "../config";
 import { Mark } from "./art";
 import { Addr, StateStamp } from "./bits";
@@ -92,12 +93,37 @@ export function Receipt({ d }: { d: Decision }) {
         )}
       </div>
       <footer className="doc-foot">
-        <p>{afterChecks(d.state, d.reason, d.decidedBy)}</p>
-        {d.reason && <code className="doc-reason">{d.reason}</code>}
+        <div className="doc-verdict">
+          <p>{afterChecks(d.state, d.reason, d.decidedBy)}</p>
+          {d.reason && <code className="doc-reason">{d.reason}</code>}
+        </div>
+        <div className="doc-stamp">
+          <StateStamp state={d.state} />
+        </div>
+        <NextStep state={d.state} reason={d.reason} />
       </footer>
-      <div className="doc-stamp">
-        <StateStamp state={d.state} />
-      </div>
     </article>
+  );
+}
+
+const WAITS = {
+  nobody: "",
+  agent: "the agent",
+  owner: "the owner",
+  approver: "an approver",
+  time: "the rate window",
+} as const;
+
+/** What the agent (or the owner) should do next, from chain/advice.ts. */
+function NextStep({ state, reason }: { state: string; reason: string }) {
+  const a = adviceFor(state, reason);
+  return (
+    <p className="doc-next">
+      <span className={a.retryable ? "chip chip-warn" : "chip"}>
+        {a.retryable ? "retryable" : "not retryable"}
+      </span>
+      {WAITS[a.waitsOn] && <span className="doc-wait">waits on {WAITS[a.waitsOn]}</span>}
+      <span>{a.nextAction}</span>
+    </p>
   );
 }

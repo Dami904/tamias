@@ -4,6 +4,9 @@ const env = import.meta.env;
 export const RPC_URL: string = env.VITE_TAMIAS_RPC ?? "https://rpc.onyx.testnets.gno.land:443";
 export const REALM: string =
   env.VITE_TAMIAS_REALM ?? "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
+/** The policy package the realm imports; the lab runs its checks read-only. */
+export const POLICY: string =
+  env.VITE_TAMIAS_POLICY ?? "gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2";
 export const GNOWEB = "https://onyx.testnets.gno.land";
 export const REPO = "https://github.com/Dami904/tamias";
 export const CHAIN_ID = "onyx-1";

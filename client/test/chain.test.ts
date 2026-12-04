@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, checkResults } from "../src/chain/checks";
-import { parseGnot, splitRow, unescapeMd } from "../src/chain/markdown";
+import { CHECKS, checkResults } from "../src/checks.js";
+import { parseGnot, splitRow, unescapeMd } from "../src/markdown.js";
 import {
   isNotFound,
   parseDecision,
@@ -10,9 +10,9 @@ import {
   parseJob,
   parseOwner,
   shortAddr,
-} from "../src/chain/pages";
-import { Rpc, RpcError } from "../src/chain/rpc";
-import { Tamias } from "../src/chain/tamias";
+} from "../src/pages.js";
+import { Rpc, RpcError } from "../src/rpc.js";
+import { Tamias } from "../src/tamias.js";
 
 // Pages captured from the v3 realm on Onyx (job 1), unedited.
 const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}.md`, import.meta.url), "utf8");

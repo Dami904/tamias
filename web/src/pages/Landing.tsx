@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
-import { CHECKS } from "../chain/checks";
-import type { Decision, Home, Job } from "../chain/pages";
+import { CHECKS } from "tamias-client";
+import type { Decision, Home, Job } from "tamias-client";
 import { tamias } from "../chain/tamias";
 import { DEMO_JOB, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
@@ -78,6 +78,7 @@ export function SiteHeader() {
       <nav className="site-nav" aria-label="Site">
         <a href="#questions">The checks</a>
         <a href="#exhibit">A real refusal</a>
+        <a href={href.lab()}>Try to break it</a>
         <a href={href.verify()}>Verify</a>
         <a href={REPO} target="_blank" rel="noreferrer">
           Source
@@ -352,6 +353,7 @@ export function SiteFooter() {
           <a href={href.desk()}>The desk</a>
           <a href={href.inbox()}>Approvals</a>
           <a href={href.verify()}>Verify a receipt</a>
+          <a href={href.lab()}>Try to break it</a>
         </div>
         <div>
           <h4>Build</h4>

@@ -268,3 +268,23 @@ Live proof run 2 (14 steps) gave the same results as on v4; see `docs/ONYX-LOG.m
 The Render shop was switched to v5 by `scripts/deploy-render.mjs`, which sets `TAMIAS_REALM` and then redeploys. The
 Gemini operator then bought from it: joke PAID and served, rumour PAID and served, report refused
 (`AGENT_LIMIT_EXCEEDED`).
+
+## vm/qeval for the lab (Dec 4 2026, Onyx)
+
+Measured while building `client/src/lab.ts` ("Try to break it"):
+
+- `vm/qeval` on a realm path evaluates any expression in the realm's package scope, unexported names included. A
+  function literal works: `<realm>.func() (found bool, n int64) { j := getJob(2); if j == nil { return }; ... }()`,
+  named results and a bare `return` too. About 1 s per query.
+- The realm file's imports (`policy`, `time`, `strconv`) are not in scope there. Policy functions are reached by
+  asking qeval on the policy package's own path, where `Request{...}`, `Explain`, `WindowFor`, `Prune` and
+  `NeedsApproval` are in scope. These are pure, so running them read-only gives the same answer `Pay` would.
+- Output is one `(value type)` per line: `(true bool)`, `(9 uint64)`, `("x" string)`, an address as
+  `("g1…" .uverse.address)`, an empty string as `( string)` (no quotes), a nil slice as `(nil []int64)`, a slice as
+  `(slice[(1 int64),(2 int64)] []int64)`.
+- A named result that shares a name with a package constant shadows it (`maxPending = maxPending` reads 0). The lab
+  names its results `capPending` and `capDecisions` for that reason.
+- `Pay` uses its own block's time; the lab uses `latest_block_time` from `/status`, so a window entry that is about to
+  expire can differ by one block.
+- `abci_query` over JSON-RPC POST with base64 `data` needs only `curl` and `base64` (README "Verify it yourself").
+  The GET form wants base64 too and fails on a quoted string: `illegal base64 data at input byte 3`.

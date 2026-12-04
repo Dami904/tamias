@@ -1,0 +1,31 @@
+{
+  "name": "tamias-client",
+  "version": "0.1.0",
+  "description": "Read and verify Tamias on Gno.land: jobs, receipts, the 12 checks, what to do after each refusal, and a read-only 'would this pay?' lab. Builds checked MsgCalls for Pay and Approve.",
+  "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Dami904/tamias.git", "directory": "client" },
+  "homepage": "https://github.com/Dami904/tamias/tree/main/client#readme",
+  "keywords": ["gno", "gnoland", "ai-agents", "payments", "escrow", "onyx"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public",
+    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

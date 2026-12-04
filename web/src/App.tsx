@@ -1,4 +1,5 @@
 import { AgentPage } from "./pages/AgentPage";
+import { LabPage } from "./pages/LabPage";
 import { Landing } from "./pages/Landing";
 import { NotFoundBody } from "./pages/NotFound";
 import { VerifyPage } from "./pages/VerifyPage";
@@ -26,6 +27,8 @@ function Page() {
       return <JobDesk key={route.id} id={route.id} seq={route.seq} />;
     case "agent":
       return <AgentPage key={route.address} address={route.address} />;
+    case "lab":
+      return <LabPage />;
     case "verify":
       return <VerifyPage key={JSON.stringify(route.params)} params={route.params} />;
     default:

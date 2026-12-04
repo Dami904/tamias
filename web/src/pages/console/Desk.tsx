@@ -1,4 +1,4 @@
-import { type Home, type Job, shortAddr } from "../../chain/pages";
+import { type Home, type Job, shortAddr } from "tamias-client";
 import { tamias } from "../../chain/tamias";
 import { DEMO_JOB, gnowebUrl } from "../../config";
 import { Chip, ErrorBox, Gnot, Meter, Num, Skeleton } from "../../ui/bits";

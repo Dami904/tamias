@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 163 passing" src="https://img.shields.io/badge/tests-163%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 236 passing" src="https://img.shields.io/badge/tests-236%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -21,7 +21,7 @@ approvals above a threshold. Every check runs on-chain at the moment of payment.
 stored on-chain with its reason, the limit that failed and what was left under it, so the job's page is its own audit
 log.
 
-[Judge in 60 seconds](#judge-in-60-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
+[Judge in 60 seconds](#judge-in-60-seconds) · [Verify in 30 seconds](#verify-it-yourself-in-30-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
 [How it decides](#how-it-decides) · [Limitations](#limitations)
 
 ## Judge in 60 seconds
@@ -39,21 +39,63 @@ free plan, so the first request after it has been idle takes about a minute.
 
 | | |
 |---|---|
-| Tests | **163 passing**: 64 Gno (50 unit + 14 filetests), 99 TypeScript |
+| Tests | **236 passing**: 64 Gno (50 unit + 14 filetests), 172 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
 | Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent buying from the hosted shop (v4, v5); an MCP agent via gnomcp (v3) |
 | Admin or upgrade keys | none |
 
-Read it yourself, no key needed (needs [`gnokey`](https://docs.gno.land)):
+### Verify it yourself in 30 seconds
+
+Nothing to install and no key: `curl` and `base64` ask the Onyx RPC directly. Paste this into any POSIX shell (macOS,
+Linux, WSL or Git Bash):
 
 ```bash
-R=https://rpc.onyx.testnets.gno.land:443
-P=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5
-gnokey query vm/qrender -data "$P:job/1/pay/2" -remote $R   # a helper's stored refusal, with every check
-gnokey query vm/qeval   -data "$P.Totals(1)"    -remote $R   # deposited, spent, held, refunded (ugnot)
-gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, owed to jobs
+q() { # q <path> <data>: ask the Onyx RPC, print the realm's answer
+  curl -s https://rpc.onyx.testnets.gno.land -H 'content-type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"abci_query\",\"params\":{\"path\":\"$1\",\"data\":\"$(printf %s "$2" | base64 | tr -d '\n')\"}}" |
+    grep -o '"Data": *"[^"]*"' | cut -d'"' -f4 | base64 -d; echo
+}
+R=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5
+q vm/qeval "$R.Solvency()"            # 1. coins the realm holds, coins it owes to jobs (ugnot)
+q vm/qeval "$R.Totals(2)"             # 2. job 2: deposited, spent, held for approval, refunded
+q vm/qeval "$R.Receipt(2, \"g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka\", \"shop-report-610cbc0a94c0ee66\")"  # 3. a stored refusal
+q vm/qrender "$R:job/2/pay/9"         # 4. the same refusal, with all 12 checks
 ```
+
+What it printed on Dec 4 2026 (the first lines of 4 shown):
+
+```text
+(2100000 int64)
+(2100000 int64)
+(3900000 int64)
+(1800000 int64)
+(1200000 int64)
+(0 int64)
+("DENIED" string)
+("g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq" .uverse.address)
+(600000 int64)
+# ❌ DENIED
+...
+| Reason | **AGENT_LIMIT_EXCEEDED** |
+| Limit | 3.5 GNOT |
+| Left under it | 0.5 GNOT |
+```
+
+1. The realm holds exactly what it owes: 2.1 GNOT, all of it job 2's (3.9 deposited − 1.8 spent; the 1.2 held for
+   approval is still owed until it is paid).
+2. Job 2's totals add up to that.
+3. The Gemini agent's third buy was refused, and the refusal is stored under its op. Asking `Pay` again with that op
+   returns this same answer and moves nothing.
+4. The refusal names the rule that failed, its limit and what was left: the agent asked for 0.6 GNOT with 0.5 left.
+
+**Try to break it:** [tamias-gno.vercel.app/#/lab](https://tamias-gno.vercel.app/#/lab) lets you throw attacks at
+the demo job: a stranger, an unlisted payee, a payment over the cap or past the agent's limit, a negative or int64-max
+amount, a replayed op, an agent approving its own held payment. The live realm answers each one with the same twelve
+checks `Pay` runs, on the job's current state. Two read-only queries; nothing is signed.
+
+With [`gnokey`](https://docs.gno.land) the same reads are `gnokey query vm/qeval -data "$R.Solvency()" -remote
+https://rpc.onyx.testnets.gno.land:443`.
 
 ## Contents
 
@@ -258,8 +300,9 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| [web/test](web/test) | 44 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, decision times, a wallet sees only its own jobs and approvals |
-| **Total** | **163** | |
+| [client/test](client/test) | 105 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, advice for every code the realm can return (read from its Gno source), the lab's 16 expression-injection attempts refused, its verdicts in `Pay`'s order, the exact `MsgCall` for `Pay` and `Approve`, a wallet sees only its own jobs and approvals |
+| [web/test](web/test) | 12 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates |
+| **Total** | **236** | 64 Gno, 172 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -348,6 +391,7 @@ reject) are signed in the Adena wallet; the site never holds a key.
 | `#/app/job/<id>/pay/<seq>` | The same desk with one decision open; Approve / Reject when it is held |
 | `#/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
 | `#/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
+| `#/lab` | Try to break it: pick an attack (a stranger, an unlisted payee, over the cap, past the limit, a negative or int64-max amount, a replay, an agent approving itself) or write your own, and the live realm answers with the checks `Pay` would run. Two read-only queries; nothing is signed |
 
 Old `#/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
 exact message it sends, but has not yet been run against a real Adena extension.
@@ -395,7 +439,8 @@ gno/
   r/tamias/          the realm: state, pay, owner actions, reads, pages, tests, filetests
 seller/              Tavern Shop: 402 offers, claim tokens, receipt check
 operator/            AI agent: Gemini, typed tools, journal
-web/                 web app: landing page, owner desk (Adena signing), receipt check
+client/              tamias-client: reads, receipts, the 12 checks, advice per code, the lab, checked MsgCalls
+web/                 web app: landing page, owner desk (Adena signing), receipt check, the lab
 skill/tamias/        Claude Code skill for paying through gnomcp
 scripts/
   test.sh            gno fmt, lint, checklist patterns, test
@@ -432,6 +477,13 @@ pnpm --filter @tamias/operator dev "Buy a joke and a rumour"
 Paying needs an agent key in your local `gnokey` keyring that is an agent of a funded job; the `live-*` scripts and
 the operator never run in CI. To use Tamias from an MCP agent, create `.claude/skills/tamias/` and copy
 [skill/tamias/SKILL.md](skill/tamias/SKILL.md) into it, and run gnomcp with the `testnet` profile.
+
+## Use it from code: `tamias-client`
+
+[client/](client) is a dependency-free TypeScript package (Node 20+ and browsers) that the web app itself uses:
+receipts, job pages, the 12 checks, `retryable`/`nextAction` advice for every code the realm returns, the read-only
+lab, and checked `MsgCall`s for `Pay` and `Approve`. Examples in [client/README.md](client/README.md); each was run
+from the packed tarball in an empty project against Onyx. It is not on npm yet.
 
 ## Attribution
 

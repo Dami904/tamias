@@ -7,6 +7,7 @@ export type Route =
   | { name: "new" }
   | { name: "agent"; address: string }
   | { name: "verify"; params: Record<string, string> }
+  | { name: "lab" }
   | { name: "notfound"; path: string };
 
 const pos = (s: string | undefined): number | null => {
@@ -26,6 +27,7 @@ export function parseRoute(hash: string): Route {
   if (a === "verify" && parts.length === 1) {
     return { name: "verify", params: Object.fromEntries(new URLSearchParams(query)) };
   }
+  if (a === "lab" && parts.length === 1) return { name: "lab" };
   if (a === "agent" && parts.length === 2 && b) return { name: "agent", address: b };
   if (a === "app") {
     if (parts.length === 1) return { name: "desk" };
@@ -49,6 +51,7 @@ export const href = {
   job: (id: number) => `#/app/job/${id}`,
   decision: (job: number, seq: number) => `#/app/job/${job}/pay/${seq}`,
   agent: (a: string) => `#/agent/${a}`,
+  lab: () => "#/lab",
   verify: (p: Record<string, string> = {}) => {
     const q = new URLSearchParams(p).toString();
     return `#/verify${q ? `?${q}` : ""}`;

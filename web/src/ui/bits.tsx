@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { CheckResult } from "../chain/checks";
-import type { Outcome } from "../chain/pages";
+import type { CheckResult } from "tamias-client";
+import type { Outcome } from "tamias-client";
 import { Stamp } from "./art";
 import { gnot, share } from "./format";
 import { useCountUp } from "./hooks";

@@ -1,0 +1,5 @@
+(slice[("JOB_NOT_ACTIVE" string),("JOB_EXPIRED" string),("AGENT_NOT_IN_JOB" string),("AGENT_REVOKED" string),("INVALID_AMOUNT" string),("PAYEE_NOT_ALLOWED" string),("PER_TX_CAP_EXCEEDED" string),("AGENT_LIMIT_EXCEEDED" string),("CATEGORY_BUDGET_EXCEEDED" string),("JOB_BUDGET_EXCEEDED" string),("JOB_UNDERFUNDED" string),("RATE_LIMITED" string)] []string)
+(slice[( string),( string),( string),( string),( string),( string),( string),("AGENT_LIMIT_EXCEEDED" string),( string),( string),( string),( string)] []string)
+(slice[(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(3500000 int64),(0 int64),(0 int64),(0 int64),(0 int64)] []int64)
+(slice[(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(0 int64),(500000 int64),(0 int64),(0 int64),(0 int64),(0 int64)] []int64)
+(false bool)

@@ -137,8 +137,19 @@ the old one.
   model fails, the run stops. It never stops between a payment and its outcome: an unknown payment outcome is read back
   from the chain.
 
+## The lab ("Try to break it")
+
+- It reads the job's facts and runs the checks in two queries, not one transaction. A payment that lands between
+  them could change the answer; a real `Pay` decides atomically.
+- It uses the latest block's time. `Pay` uses its own block's time, so a rate-window entry about to expire can
+  differ by one block.
+- It mirrors `Pay`'s steps in TypeScript (replay, checks, approval rule, pending cap, history cap). The checks
+  themselves run in the realm's policy package on-chain; the step order is covered by unit tests, not by a live `Pay`.
+
 ## Not done
 
+- No Docker setup yet: a one-command local chain (gnodev) with the web app is written up as a follow-up, not shipped.
+- `tamias-client` is not published to npm yet.
+
 - No mainnet deployment.
-- No web interface besides the realm's own `Render` pages.
 - No refund from a payee: Tamias makes sure a payment was allowed, not that the seller delivered.

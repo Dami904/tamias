@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { checkResults } from "../../chain/checks";
-import { type Decision, type DecisionRow, type Job, shortAddr } from "../../chain/pages";
+import { checkResults } from "tamias-client";
+import { type Decision, type DecisionRow, type Job, shortAddr } from "tamias-client";
 import { ADDR_RE, tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Receipt } from "../../ui/Receipt";

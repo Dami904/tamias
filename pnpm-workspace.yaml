@@ -1,4 +1,5 @@
 packages:
+  - client
   - seller
   - operator
   - web
