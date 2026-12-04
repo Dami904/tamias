@@ -91,7 +91,6 @@ export function JobDesk({ id, seq }: { id: number; seq: number | null }) {
                 {f}
               </button>
             ))}
-            <span className="fine">newest first · latest 20</span>
           </div>
           {rows.length === 0 && <p className="muted pad">Nothing here.</p>}
           {rows.map((d) => (
@@ -114,46 +113,24 @@ export function JobDesk({ id, seq }: { id: number; seq: number | null }) {
           <OwnerDesk job={job} />
         </aside>
       </div>
-      <AuditLog jobs={[job]} title={`Audit log · job ${job.id}`} />
     </Shell>
   );
 }
 
+/** One line per decision: number and outcome, who, how much. The detail lives in the receipt. */
 function QueueCard({ job, d, on }: { job: Job; d: DecisionRow; on: boolean }) {
-  const results = checkResults(d.outcome === "refused" ? "DENIED" : "PAID", d.reason);
   return (
     <a
-      className={`box qcard2 q-${d.outcome}${on ? " is-on" : ""}`}
+      className={`qrow q-${d.outcome}${on ? " is-on" : ""}`}
       href={href.decision(job.id, d.seq)}
       aria-current={on || undefined}
     >
-      <span className={`tab-tag num tab-${d.outcome}`}>
-        {d.outcome === "refused" ? "⚠ " : ""}№{String(d.seq).padStart(3, "0")}
+      <span className="qrow-n num">№{String(d.seq).padStart(3, "0")}</span>
+      <span className="qrow-who">
+        <code>{d.agent}</code>
+        <small>{d.outcome === "refused" && d.reason ? d.reason : OUTCOME_LABEL[d.outcome]}</small>
       </span>
-      <div className="qcard2-top">
-        <p className="qcard2-who">
-          <code>{d.agent}</code>
-          <span>→ {d.payee}</span>
-        </p>
-        <p className="qcard2-amt num">{gnot(d.amount)}</p>
-      </div>
-      <div className="chips">
-        <Chip
-          tone={
-            d.outcome === "paid"
-              ? "ok"
-              : d.outcome === "held"
-                ? "warn"
-                : d.outcome === "refused"
-                  ? "bad"
-                  : "plain"
-          }
-        >
-          {OUTCOME_LABEL[d.outcome]}
-        </Chip>
-        {d.reason && <Chip>{d.reason}</Chip>}
-      </div>
-      <CheckStrip results={results} />
+      <span className="qrow-amt num">{gnot(d.amount)}</span>
     </a>
   );
 }

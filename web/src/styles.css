@@ -1332,11 +1332,16 @@ em {
   padding: 6px 10px;
 }
 
+/* Pressed over the empty right side of the footer, never over the amount. */
 .doc-stamp {
   position: absolute;
-  right: 7%;
-  top: 30%;
+  right: 6%;
+  bottom: 28px;
   pointer-events: none;
+}
+
+.doc-foot {
+  padding-right: 34%;
 }
 
 /* rubber stamp */
@@ -1647,9 +1652,9 @@ em {
 }
 
 .main-body {
-  padding: clamp(18px, 3vw, 32px);
+  padding: clamp(20px, 3.5vw, 44px);
   display: grid;
-  gap: 28px;
+  gap: 40px;
   align-content: start;
 }
 
@@ -2038,8 +2043,8 @@ a.box:hover {
 
 .panes {
   display: grid;
-  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.35fr) minmax(250px, 0.75fr);
-  gap: 24px;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.4fr) minmax(250px, 0.75fr);
+  gap: 32px;
   align-items: start;
 }
 
@@ -2079,6 +2084,98 @@ a.box:hover {
 
 .filters .fine {
   margin-left: auto;
+}
+
+.queue {
+  gap: 0;
+  padding: 0;
+  background: var(--white);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--hard);
+}
+
+.queue .filters {
+  padding: 10px 12px;
+  border-bottom: var(--bw) solid var(--ink);
+}
+
+.qrow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--rule);
+  border-left: 5px solid var(--green);
+  text-decoration: none;
+}
+
+.qrow:hover {
+  background: var(--mint-2);
+}
+
+.qrow.is-on {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.q-refused {
+  border-left-color: var(--red);
+}
+
+.q-held {
+  border-left-color: var(--amber);
+}
+
+.qrow-n {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.qrow.is-on .qrow-n,
+.qrow.is-on small {
+  color: #b9b3a6;
+}
+
+.qrow-who {
+  display: grid;
+  min-width: 0;
+}
+
+.qrow-who code {
+  font-weight: 700;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qrow-who small {
+  font: 600 11px / 1.4 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.q-refused .qrow-who small {
+  color: var(--red);
+}
+
+.qrow.is-on.q-refused .qrow-who small {
+  color: #ff8a73;
+}
+
+.qrow-amt {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.q-refused .qrow-amt {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
 }
 
 .qcard2 {
@@ -2598,8 +2695,12 @@ p.form-err {
     text-align: left;
   }
   .doc-stamp {
-    top: 24%;
     right: 4%;
+    bottom: 18px;
+  }
+  .doc-foot {
+    padding-right: 0;
+    padding-bottom: 84px;
   }
   .toc li {
     grid-template-columns: 34px 1fr auto;

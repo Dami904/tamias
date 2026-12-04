@@ -55,13 +55,20 @@ export function NewJob() {
     mode: f.mode,
     threshold: f.mode === "above" ? toUgnot(f.threshold) : 0n,
   };
-  const problems = [...(f.title.trim() ? [] : ["Give the job a title."]), ...validate(v)];
+  const [titleTouched, setTitleTouched] = useState(false);
+  const missingTitle = !f.title.trim();
+  const problems = [...(missingTitle ? ["Give the job a title."] : []), ...validate(v)];
+  // Don't greet an empty form with an error: the title complaint waits until
+  // the field has been visited. Rule problems show at once.
+  const shown = titleTouched ? problems : problems.filter((p) => p !== "Give the job a title.");
   const busy = w.tx.status === "busy";
   const deposit = toUgnot(f.deposit);
 
   async function open(e: FormEvent) {
     e.preventDefault();
+    setTitleTouched(true);
     if (problems.length) return;
+    setStep(2);
     const days = Math.max(0, Math.round(Number(f.days) || 0));
     const expires = days ? String(Math.floor(Date.now() / 1000) + days * 86400) : "0";
     const ok = await w.run(`open job “${f.title.trim()}”`, "OpenJob", [
@@ -75,7 +82,7 @@ export function NewJob() {
       String(v.threshold ?? 0n),
       expires,
     ]);
-    if (ok) setStep(3);
+    setStep(ok ? 3 : 1);
   }
 
   return (
@@ -94,6 +101,7 @@ export function NewJob() {
             <input
               value={f.title}
               onChange={set("title")}
+              onBlur={() => setTitleTouched(true)}
               placeholder="e.g. Research sprint, week 50"
               maxLength={140}
             />
@@ -132,9 +140,9 @@ export function NewJob() {
             Expires after (days, 0 = never)
             <input value={f.days} onChange={set("days")} inputMode="numeric" />
           </label>
-          {problems.length > 0 && (
+          {shown.length > 0 && (
             <ul className="form-err full">
-              {problems.map((p) => (
+              {shown.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
@@ -145,12 +153,7 @@ export function NewJob() {
                 Connect Adena to sign
               </button>
             ) : (
-              <button
-                type="submit"
-                className="btn btn-ink"
-                disabled={busy || problems.length > 0}
-                onClick={() => setStep(2)}
-              >
+              <button type="submit" className="btn btn-ink" disabled={busy || problems.length > 0}>
                 Sign OpenJob in Adena →
               </button>
             )}

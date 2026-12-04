@@ -86,25 +86,22 @@ export function useCountUp(to: number, ms = 1200): number {
 export function useScrollProgress(ref: RefObject<HTMLElement | null>): number {
   const [p, setP] = useState(0);
   useEffect(() => {
-    let raf = 0;
+    // Measured on every scroll event, not deferred to an animation frame: a
+    // throttled or background tab may run frames late, and the track then
+    // shows where you were a scroll ago. React batches the state updates.
     const measure = () => {
-      raf = 0;
       const el = ref.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
       const span = r.height - window.innerHeight;
       setP(span <= 0 ? (r.top <= 0 ? 1 : 0) : Math.min(1, Math.max(0, -r.top / span)));
     };
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
     measure();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
     return () => {
-      window.removeEventListener("scroll", on);
-      window.removeEventListener("resize", on);
-      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
     };
   }, [ref]);
   return p;

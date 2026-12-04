@@ -65,7 +65,7 @@ export function Shell({
             <span>▤</span> Desk
           </a>
           <a className={`${tab === "inbox" ? "on" : ""}${n ? " warn" : ""}`} href={href.inbox()}>
-            <span>◷</span> Approvals {n !== null && <b className="count">{n}</b>}
+            <span>◷</span> Approvals {n ? <b className="count">{n}</b> : null}
           </a>
           <a className={tab === "new" ? "on" : ""} href={href.newJob()}>
             <span>＋</span> New job
