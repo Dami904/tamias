@@ -247,9 +247,9 @@ function JobFacts({ job }: { job: Job }) {
 /** Owner actions. Each one is a single realm call, shown in Adena before it is signed. */
 function OwnerDesk({ job }: { job: Job }) {
   const w = useWallet();
-  const [fund, setFund] = useState("1");
-  const [agent, setAgent] = useState({ addr: "", limit: "0.5", label: "" });
-  const [payee, setPayee] = useState({ addr: "", category: "shop", label: "" });
+  const [fund, setFund] = useState("");
+  const [agent, setAgent] = useState({ addr: "", limit: "", label: "" });
+  const [payee, setPayee] = useState({ addr: "", category: "", label: "" });
   const [err, setErr] = useState("");
   const busy = w.tx.status === "busy";
   const toUgnot = (s: string): bigint | null => {
@@ -280,7 +280,12 @@ function OwnerDesk({ job }: { job: Job }) {
       >
         <label>
           Fund (GNOT)
-          <input value={fund} onChange={(e) => setFund(e.target.value)} inputMode="decimal" />
+          <input
+            value={fund}
+            onChange={(e) => setFund(e.target.value)}
+            inputMode="decimal"
+            placeholder="e.g. 1"
+          />
         </label>
         <button className="btn" type="submit" disabled={busy || !open}>
           Fund
@@ -316,11 +321,16 @@ function OwnerDesk({ job }: { job: Job }) {
               value={agent.limit}
               onChange={(e) => setAgent({ ...agent, limit: e.target.value })}
               inputMode="decimal"
+              placeholder="e.g. 0.5"
             />
           </label>
           <label>
             Label
-            <input value={agent.label} onChange={(e) => setAgent({ ...agent, label: e.target.value })} />
+            <input
+              value={agent.label}
+              onChange={(e) => setAgent({ ...agent, label: e.target.value })}
+              placeholder="e.g. researcher"
+            />
           </label>
         </div>
         <button className="btn" type="submit" disabled={busy || !open}>
@@ -354,11 +364,16 @@ function OwnerDesk({ job }: { job: Job }) {
             <input
               value={payee.category}
               onChange={(e) => setPayee({ ...payee, category: e.target.value })}
+              placeholder="e.g. shop"
             />
           </label>
           <label>
             Label
-            <input value={payee.label} onChange={(e) => setPayee({ ...payee, label: e.target.value })} />
+            <input
+              value={payee.label}
+              onChange={(e) => setPayee({ ...payee, label: e.target.value })}
+              placeholder="e.g. Tavern Shop"
+            />
           </label>
         </div>
         <button className="btn" type="submit" disabled={busy || !open}>

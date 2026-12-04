@@ -59,7 +59,12 @@ export function useLocation(): string {
       if (path + to.hash !== here() + window.location.hash)
         window.history.pushState(null, "", path + to.hash);
       setUrl(here());
-      if (!to.pathname.includes("/pay/")) window.scrollTo({ top: 0 });
+      if (to.hash) {
+        // The section only exists once the new page has rendered.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => document.getElementById(to.hash.slice(1))?.scrollIntoView()),
+        );
+      } else if (!to.pathname.includes("/pay/")) window.scrollTo({ top: 0 });
     };
     window.addEventListener("popstate", onPop);
     document.addEventListener("click", onClick);

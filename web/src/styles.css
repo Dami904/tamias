@@ -2832,3 +2832,23 @@ p.form-err {
 .shop-how {
   padding: 18px;
 }
+
+/* Pages reached from the landing nav, outside the desk */
+.public-main {
+  min-height: 70vh;
+  padding: 40px clamp(16px, 5vw, 72px) 72px;
+  background-color: var(--mint);
+  background-image: linear-gradient(var(--mint-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mint-2) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.public-main > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.public-main > h1 {
+  margin-block: 0 14px;
+  font: 900 clamp(28px, 4vw, 44px) / 1.05 var(--display);
+}

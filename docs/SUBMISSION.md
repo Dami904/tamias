@@ -60,7 +60,7 @@ On Onyx today (v5):
 
 ## Engineering
 
-- 252 tests: 64 Gno (unit tests and filetests that pin events, gas and storage) and 188 TypeScript.
+- 257 tests: 64 Gno (unit tests and filetests that pin events, gas and storage) and 193 TypeScript.
 - "Try to break it" (https://tamias-gno.vercel.app/lab): attacks thrown at the live demo job, answered by the
   realm's own checks through read-only queries. Every refusal code comes with `retryable` and a next action.
 - CI runs `gno fmt`, `gno lint`, `gno test` and pnpm lint, typecheck, test and build on every push.

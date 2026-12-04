@@ -4,10 +4,10 @@ import { CHECKS } from "tamias-client";
 import { LabInputError, type LabRaw, type LabRun, runLab, validate } from "../chain/lab";
 import { CHAIN_NAME, DEMO, DEMO_JOB, POLICY, REALM } from "../config";
 import { log } from "../log";
+import { PublicPage } from "../ui/PublicPage";
 import { Stamp } from "../ui/art";
 import { Addr, stateTone } from "../ui/bits";
 import { errorText, gnot } from "../ui/format";
-import { Shell } from "./console/Shell";
 
 // The demo job's own parties: its agent, and the Tavern Shop, the one payee on
 // its list. The owner is not a payee or an agent. See DEMO in config.ts.
@@ -109,7 +109,7 @@ export function LabPage() {
   );
 
   return (
-    <Shell tab="lab" title="Try to break it">
+    <PublicPage title="Try to break it">
       <p className="narrative">
         Pick an attack on the demo job, or write your own.{" "}
         {CHAIN_NAME.charAt(0).toUpperCase() + CHAIN_NAME.slice(1)} answers right now with the same twelve
@@ -179,7 +179,7 @@ export function LabPage() {
           {result.status === "ok" && <Answer run={result.run} asked={result.asked} />}
         </div>
       </div>
-    </Shell>
+    </PublicPage>
   );
 }
 

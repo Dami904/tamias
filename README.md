@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 252 passing" src="https://img.shields.io/badge/tests-252%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 257 passing" src="https://img.shields.io/badge/tests-257%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -41,7 +41,7 @@ first request after it has been idle takes about a minute.
 
 | | |
 |---|---|
-| Tests | **252 passing**: 64 Gno (50 unit + 14 filetests), 188 TypeScript |
+| Tests | **257 passing**: 64 Gno (50 unit + 14 filetests), 193 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
 | Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent buying from the hosted shop (v4, v5); an MCP agent via gnomcp (v3) |
@@ -303,8 +303,8 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [seller/test](seller/test) | 44 | 402 offers, claim tokens, receipt parsing, browser preflight; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
 | [client/test](client/test) | 105 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, advice for every code the realm can return (read from its Gno source), the lab's 16 expression-injection attempts refused, its verdicts in `Pay`'s order, the exact `MsgCall` for `Pay` and `Approve`, a wallet sees only its own jobs and approvals |
-| [web/test](web/test) | 26 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates, shop offers that don't match the realm or listed price refused before signing |
-| **Total** | **252** | 64 Gno, 188 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
+| [web/test](web/test) | 31 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates, shop offers that don't match the realm or listed price refused before signing |
+| **Total** | **257** | 64 Gno, 193 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test

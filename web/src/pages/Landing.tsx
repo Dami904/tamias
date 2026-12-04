@@ -76,7 +76,7 @@ export function SiteHeader() {
         TAMIAS
       </a>
       <nav className="site-nav" aria-label="Site">
-        <a href="#questions">How it works</a>
+        <a href="/#questions">How it works</a>
         <a href={href.lab()}>Try to break it</a>
         <a href={href.shop()}>Shop</a>
         <a href={href.verify()}>Verify a receipt</a>
