@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 118 passing" src="https://img.shields.io/badge/tests-118%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 153 passing" src="https://img.shields.io/badge/tests-153%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
-  <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
+  <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
 </p>
 
@@ -24,30 +24,33 @@ log.
 
 ## Judge in 60 seconds
 
-**Live:** the [v3 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3),
-built from this repo's source, and its [job 1 page](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3:job/1),
-which the proof below comes from. It is real chain state rendered by gnoweb, not a snapshot.
+**Live:** the [v4 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4), built from this repo's source. Two jobs show its work:
+- [Job 1](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4:job/1) is the [live proof](#live-proof-every-scene-on-onyx). It ran every demo scene and is now closed and refunded.
+- [Job 2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4:job/2) is a realistic job that is still open. A Gemini-driven agent bought from the Tavern Shop there, and one payment is waiting for the owner.
+
+These are real chain state, rendered by gnoweb, not snapshots.
 
 | | |
 |---|---|
-| Tests | **118 passing**: 63 Gno (49 unit + 14 filetests), 55 TypeScript |
+| Tests | **153 passing**: 63 Gno (49 unit + 14 filetests), 90 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
-| Who has paid through it on Onyx | a scripted agent and an MCP agent (gnomcp) on v3; a Gemini-driven agent on v1 |
-| Coins held vs owed, v3 | `Solvency()` → `(2000000, 2000000)` ugnot |
+| Demo scenes proven on Onyx v4 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
+| Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent (v4); an MCP agent via gnomcp (v3) |
 | Admin or upgrade keys | none |
 
 Read it yourself, no key needed (needs [`gnokey`](https://docs.gno.land)):
 
 ```bash
 R=https://rpc.onyx.testnets.gno.land:443
-P=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3
-gnokey query vm/qrender -data "$P:job/1/pay/6" -remote $R   # a stored refusal, with its reason
-gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, ugnot owed to jobs
+P=gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4
+gnokey query vm/qrender -data "$P:job/1/pay/2" -remote $R   # a helper's stored refusal, with every check
+gnokey query vm/qeval   -data "$P.Totals(1)"    -remote $R   # deposited, spent, held, refunded (ugnot)
+gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, owed to jobs
 ```
 
 ## Contents
 
-- [Live proof: one job on Onyx](#live-proof-one-job-on-onyx)
+- [Live proof: every scene on Onyx](#live-proof-every-scene-on-onyx)
 - [The problem](#the-problem)
 - [What was built](#what-was-built)
 - [Architecture](#architecture)
@@ -63,73 +66,74 @@ gnokey query vm/qeval   -data "$P.Solvency()"   -remote $R   # balance held, ugn
 - [Attribution](#attribution)
 - [License](#license)
 
-## Live proof: one job on Onyx
+## Live proof: every scene on Onyx
 
-> Job 1 holds 3 GNOT. Two agents spend from it: the demo agent (limit 2 GNOT) and an agent driven through gnomcp
-> (limit 0.3 GNOT). Payments above 1 GNOT are refused; payments above 0.5 GNOT wait for the owner.
+> Job 1 holds 2 GNOT. A lead agent (limit 1.5 GNOT) may hand part of its limit to helpers. Payments above 1 GNOT
+> are refused, and payments above 0.5 GNOT wait for the owner.
 
-This is v3 job 1's page as the chain renders it (`vm/qrender`, read on Dec 3 2026, unedited apart from the head):
+`scripts/live-proof.sh` ran each scene of the demo against v4 as a real transaction on Dec 4 2026. The 14 hashes are
+in [docs/ONYX-LOG.md](docs/ONYX-LOG.md). This is the job's decision list as the chain renders it (`vm/qrender`,
+unedited):
 
 ```text
-# Job 1: Smoke test smoke-1796310748
-
-Owner `g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j` · status **active** · rules v1
-
-| Budget | Deposited | Spent | Held | Refunded |
-|---|---|---|---|---|
-| 3 GNOT | 3 GNOT | 1 GNOT | 0 GNOT | 0 GNOT |
-
-Rules: per payment 1 GNOT · rate 2 GNOT per 3600s · approval: above 0.5 GNOT
-
-## Agents
-
-| Agent | Label | Limit | Used | Spent | |
-|---|---|---|---|---|---|
-| `g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka` | demo agent | 2 GNOT | 0.9 GNOT | 0.9 GNOT |  |
-| `g1haethu4g2a3q78ufy4qw9chy539tv33yy7dfkl` | gnomcp agent | 0.3 GNOT | 0.1 GNOT | 0.1 GNOT |  |
-...
 ## Latest decisions
 
-| # | | Agent | Payee | Amount | Reason |
-|---|---|---|---|---|---|
-| [6](:job/1/pay/6) | ❌ | g1haethu…dfkl | g1dsg60f…l4cq | 0.25 GNOT | AGENT_LIMIT_EXCEEDED |
-| [5](:job/1/pay/5) | ✅ | g1haethu…dfkl | g1dsg60f…l4cq | 0.1 GNOT |  |
-| [4](:job/1/pay/4) | ✅ | g1087raw…7mka | g1dsg60f…l4cq | 0.1 GNOT |  |
-| [3](:job/1/pay/3) | ✅ | g1087raw…7mka | g1dsg60f…l4cq | 0.6 GNOT |  |
-| [2](:job/1/pay/2) | ❌ | g1087raw…7mka | g1dsg60f…l4cq | 1.5 GNOT | PER_TX_CAP_EXCEEDED |
-| [1](:job/1/pay/1) | ✅ | g1087raw…7mka | g1dsg60f…l4cq | 0.2 GNOT |  |
+| # | | Agent | Payee | Amount | Reason | When (unix) |
+|---|---|---|---|---|---|---|
+| [4](:job/1/pay/4) | ❌ | g1087raw…7mka | g1dsg60f…l4cq | 0.1 GNOT | JOB_NOT_ACTIVE | 1796385524 |
+| [3](:job/1/pay/3) | ✅ | g1087raw…7mka | g1dsg60f…l4cq | 0.6 GNOT |  | 1796385510 |
+| [2](:job/1/pay/2) | ❌ | g1huzx7j…ljus | g1dsg60f…l4cq | 0.3 GNOT | AGENT_LIMIT_EXCEEDED | 1796385507 |
+| [1](:job/1/pay/1) | ✅ | g1087raw…7mka | g1dsg60f…l4cq | 0.2 GNOT |  | 1796385492 |
+
 ```
 
-And decision #6 on its own page (`:job/1/pay/6`):
+And decision #2 on its own page (`:job/1/pay/2`):
 
 ```text
 # ❌ DENIED
 
-| Op | `mcp-2` |
-| Agent | `g1haethu4g2a3q78ufy4qw9chy539tv33yy7dfkl` |
-| Amount | 0.25 GNOT |
+[Job 1](:job/1) · decision #2
+
+| | |
+|---|---|
+| Op | `proof-1796385469-2` |
+| Agent | [`g1huzx7jpy7e5skyjpel9h8zqc95prakvwngljus`](:agent/g1huzx7jpy7e5skyjpel9h8zqc95prakvwngljus) |
+| Payee | `g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq` |
+| Amount | 0.3 GNOT |
+| Category | shop |
+| Memo | Bulk scrape |
 | Reason | **AGENT_LIMIT_EXCEEDED** |
-| Limit | 0.3 GNOT |
-| Left under it | 0.2 GNOT |
-| Block | 1600050 |
+| Limit | 0.1 GNOT |
+| Left under it | 0.1 GNOT |
+| Block | 1618815 |
+| Time (unix) | 1796385507 |
 | Rules version | 1 |
 ```
 
 How to read it:
 
-- **#1** paid 0.2 GNOT. The smoke test then sent the same op id again: the realm returned the stored `PAID` and moved
-  nothing, which is why there is no second row for it.
-- **#2** asked for 1.5 GNOT against a 1 GNOT per-payment cap. It was refused, and the refusal is a stored record — the
-  transaction succeeded so that the "no" survives.
+- **#1** paid 0.2 GNOT. The script then sent the same op id again. The realm returned the stored `PAID` and moved
+  nothing, which is why there is no second row.
+- **#2**: the lead agent made a helper with 0.1 GNOT carved out of its own limit, and the helper asked for 0.3 GNOT.
+  The job had room, but the helper's limit did not, so it was refused. The refusal is a stored record: the
+  transaction succeeded so that the "no" survives. Every check up to the failing one is shown, along with the limit
+  and what was left.
 - **#3** (0.6 GNOT) was above the 0.5 GNOT approval threshold, so it was held. The owner's `Approve` re-ran every rule
   that could have changed, then paid it.
-- **#4** is a Tavern Shop purchase by the operator in scripted mode (no model); **#5** and **#6** came from an agent using
-  gnomcp, Gno's own MCP server. #6 asked for 0.25 GNOT with 0.2 GNOT left of its 0.3 GNOT limit, and the page says so.
-- Not on the page: a stranger's `Pay` was refused with `AGENT_NOT_IN_JOB` and stored only as an event, so strangers
-  cannot grow a job's state.
-- Totals add up: 0.2 + 0.6 + 0.1 + 0.1 = 1 GNOT spent, 3 deposited, 2 owed, and `Solvency()` reports 2 GNOT held.
+- **#4**: the owner paused the job, and the agent's next payment was refused with `JOB_NOT_ACTIVE`. The owner then
+  closed the job, and the unspent 1.2 GNOT went back to the owner. The job page now says **closed** · spent 0.8 ·
+  refunded 1.2.
+- Not on the page: the shop's own key tried to pay and was refused with `AGENT_NOT_IN_JOB`. That refusal is stored
+  only as an event, so strangers cannot grow a job's state.
+- Totals add up: 0.2 + 0.6 = 0.8 spent, 2 deposited, 1.2 refunded. `Totals(1)` returns `(2000000, 800000, 0, 1200000)`.
 
-Every transaction above, with its height, gas and storage cost, is in [docs/API_NOTES.md](docs/API_NOTES.md).
+**An AI agent on job 2.** With Gemini choosing the steps, the operator first read its remaining room (0.85 GNOT).
+It bought a joke (0.1) and a rumour (0.25), and the Tavern Shop served each one only after reading the paid
+receipt in the realm. Then it asked for the 0.6 report. The realm refused with `AGENT_LIMIT_EXCEEDED` (1.8 used + 1.2
+held + 0.6 > 3.5), and the agent reported the refusal instead of retrying. See
+[docs/API_NOTES.md](docs/API_NOTES.md#v4-job-2-seeded-job-and-a-gemini-driven-run-dec-4-2026).
+
+Every transaction, with its height, gas and storage cost, is in [docs/API_NOTES.md](docs/API_NOTES.md).
 
 ## The problem
 
@@ -164,7 +168,7 @@ flowchart TD
     A["Agent key<br/>Pay(job, op, payee, amount, memo)"]
   end
   subgraph chain["Onyx (gno.land)"]
-    R["r/…/tamias/v3 realm<br/>holds GNOT, stores jobs and every decision"]
+    R["r/…/tamias/v4 realm<br/>holds GNOT, stores jobs and every decision"]
     P["p/…/tamias/policy/v2<br/>Evaluate · window · carving (pure)"]
     R -- "Request facts" --> P
     P -- "Decision" --> R
@@ -246,7 +250,8 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| **Total** | **118** | |
+| [web/test](web/test) | 35 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, decision times |
+| **Total** | **153** | |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -291,13 +296,16 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 
 ## What is staged and what is real
 
-- **Staged:** job 1 was opened by [scripts/live-smoke.sh](scripts/live-smoke.sh), and its refusals were
-  triggered on purpose: #2 asks for 1.5 GNOT against a 1 GNOT cap, #6 asks for 0.25 GNOT with 0.2 GNOT left. The shop
-  is a demo seller and its items are jokes and rumours.
+- **Staged:** v4 job 1 was run by [scripts/live-proof.sh](scripts/live-proof.sh) and job 2 was opened by
+  [scripts/live-seed.sh](scripts/live-seed.sh), and their refusals were triggered on purpose: a helper asks beyond
+  its 0.1 GNOT limit, a 2 GNOT payment meets a 1.5 GNOT cap, 0.1 GNOT goes to an unlisted payee, and a payment is sent
+  to a paused job. The shop is a demo seller and its items are jokes, rumours and a short report.
 - **Real:** every row on the job page is a real transaction on Onyx, decided by the deployed realm code. Heights, gas
-  and storage for each are in [docs/API_NOTES.md](docs/API_NOTES.md). The Gemini run (on the retired v1, before the
-  v2 deploy) made its own choices: it bought two items and skipped a third it could no longer afford.
-- **Earlier deployments:** v3 (height 1598554, Dec 3 2026) is this repo's source. The same sequence first ran on
+  and storage for each are in [docs/API_NOTES.md](docs/API_NOTES.md). The Gemini run on v4 job 2 made its own
+  choices: it bought two items, then asked for a third that the realm refused, and it reported the refusal.
+- **Deployments:** v4 (height 1616846, Dec 4 2026) is this repo's source. It adds the checks view, agent pages,
+  history compaction with its 10,000-decision cap, and a When column. v3 (height 1598554) still serves the smoke test
+  and the gnomcp run. The same sequence first ran on
   [v2 job 1](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v2:job/1) with the same
   results; v3 adds four fixes: `Fund` also requires `IsUserCall` (checklist case 2), `Solvency` reads one denom
   (case 11), the window is stored as `[]int64`, and window resets are tracked by sequence.
@@ -313,8 +321,6 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 | `:job/<id>/pay/<seq>` | One decision: op, agent, payee, amount, state, reason, limit and what was left, block, and all 12 checks with which passed, which failed and which never ran. An older decision past the latest 100 shows as compacted (its receipt is kept) |
 | `:agent/<addr>` | One agent's record across jobs: limits, spend, role, revoked or not, and its latest 20 decisions |
 
-The checks view, the agent page and history compaction (with its 10,000-decision cap) are in this repo's source and its
-tests; they are not yet on the deployed v3.
 
 ### Web app (`web/`)
 
@@ -336,8 +342,8 @@ reject) are signed in the Adena wallet; the site never holds a key.
 Old `#/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
 exact message it sends, but has not yet been run against a real Adena extension.
 
-The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it works on
-the deployed v3 too. A test reads `gno/p/policy/policy.gno` and fails if the site's list of checks drifts from it.
+The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it also works on
+older deployments such as v3. A test reads `gno/p/policy/policy.gno` and fails if the site's list of checks drifts from it.
 
 ## Limitations
 
@@ -395,10 +401,10 @@ bash scripts/test.sh
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
-# The web explorer against the live v3 realm, at http://localhost:5173
+# The web app against the live v4 realm, at http://localhost:5173
 pnpm --filter @tamias/web dev
 
-# Tavern Shop against the live v3 realm (SHOP_ADDRESS must be a payee of your job)
+# Tavern Shop against the live v4 realm (SHOP_ADDRESS must be a payee of your job)
 SHOP_ADDRESS=g1... pnpm --filter @tamias/seller dev
 
 # Operator: scripted (no model), or Gemini-driven with GEMINI_API_KEY set in .env
