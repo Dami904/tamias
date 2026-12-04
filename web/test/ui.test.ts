@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { call, gasFor } from "../src/chain/adena";
+import { realmVersion } from "../src/config";
 import { gnot, share, stamp } from "../src/ui/format";
 import { href, parseRoute } from "../src/ui/route";
 
@@ -40,6 +41,14 @@ describe("routes", () => {
   });
 });
 
+describe("realm version", () => {
+  it("reads the version from the realm path", () => {
+    expect(realmVersion("gno.land/r/g1abc/tamias/v4")).toBe("v4");
+    expect(realmVersion("gno.land/r/g1abc/tamias/v12")).toBe("v12");
+    expect(realmVersion("gno.land/r/g1abc/tamias")).toBe("");
+  });
+});
+
 describe("decision times", () => {
   it("prints UTC day and minute, and nothing while unknown", () => {
     expect(stamp(1796316191)).toBe("3 Dec, 16:43"); // pay6 on job 1: 2026-12-03T16:43:11Z
@@ -75,7 +84,7 @@ describe("wallet calls", () => {
       value: {
         caller: me,
         send: "",
-        pkg_path: "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3",
+        pkg_path: "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4",
         func: "Approve",
         args: ["1", agent, "mcp-1"],
       },

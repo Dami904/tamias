@@ -233,3 +233,22 @@ charged. The script now asks for 70,000,000. The second try landed at height 161
 `vfQhgj2/xEiV+Rc4vtk8dFmBBmWDiJyNnosEs0RhZGo=`, gas 61,936,656). It was `inert` for about 30 s, then `live`. Owner
 balance before was 10,265,400 ugnot and after was 3,670,300 ugnot, so the deploy cost about 6.6 GNOT (fee plus storage
 deposit). The new realm renders "No jobs yet" and is solvent at zero.
+
+## v4 job 2: seeded job and a Gemini-driven run (Dec 4 2026)
+
+`scripts/live-seed.sh run` opened job 2 "Market research · week 49" on v4. The steps:
+- Opened the job (budget 4, per-payment cap 1.5, 3 per hour, approval above 1.0) and funded it with 2.9 GNOT.
+- Added the research agent (limit 3.5) and the Tavern Shop.
+- Paid 0.4, 0.75 and 0.3.
+- Asked for 1.2, which is held for the owner (op `mr49-1796385607-6`, left for approval from the web desk with Adena).
+- Asked for 2.0, refused with `PER_TX_CAP_EXCEEDED`.
+- Sent 0.1 to an unlisted payee, refused with `PAYEE_NOT_ALLOWED`.
+
+Then `live-seed.sh fund 2 1000000` added 1 GNOT.
+
+The Tavern Shop then ran locally on v4, and the operator ran with Gemini (`TAMIAS_JOB=2`). The goal was: "Buy a joke and a rumour from the Tavern Shop, and the market report too if the budget allows."
+- `remaining_budget` returned 850000. That is the agent's 3.5 limit minus 1.45 spent and 1.2 held.
+- The joke was PAID and served (100000).
+- The rumour was PAID and served (250000).
+- The report (600000) was refused by the realm with `AGENT_LIMIT_EXCEEDED`: 1.8 used plus 1.2 held plus 0.6 is more than 3.5.
+- Spent this run: 350000. The model reported the refusal instead of retrying.

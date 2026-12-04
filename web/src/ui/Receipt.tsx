@@ -1,5 +1,6 @@
 import { CHECKS, afterChecks, checkResults } from "../chain/checks";
 import type { Decision } from "../chain/pages";
+import { realmVersion } from "../config";
 import { Addr, StateStamp } from "./bits";
 import { gnot, when } from "./format";
 
@@ -21,7 +22,7 @@ export function Receipt({ d }: { d: Decision }) {
         </div>
         <div className="doc-bill">
           <span>Issued by</span>
-          <b>Tamias realm v3</b>
+          <b>Tamias realm {realmVersion()}</b>
           <span>{when(d.time)}</span>
         </div>
       </header>

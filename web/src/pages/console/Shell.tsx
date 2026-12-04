@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { tamias } from "../../chain/tamias";
-import { CHAIN_ID } from "../../config";
+import { CHAIN_ID, realmVersion } from "../../config";
 import { Guilloche } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
@@ -56,7 +56,7 @@ export function Shell({
           </span>
           <span>
             <b>TAMIAS</b>
-            <small>v3 · LEDGER</small>
+            <small>{realmVersion() || "live"} · LEDGER</small>
           </span>
         </a>
         <p className="side-label">Workspace</p>
