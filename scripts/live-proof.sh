@@ -82,6 +82,7 @@ after=$(balance "$OWNER")
 
 echo
 echo "Owner balance around Close: $before → $after ugnot (the refund minus the call's fee and storage)."
-echo "Totals($ID): $(gnokey query vm/qeval -data "$P.Totals($ID)" -remote "$R" 2>&1 | tail -1)"
-echo "Solvency(): $(gnokey query vm/qeval -data "$P.Solvency()" -remote "$R" 2>&1 | tail -1)"
-echo "Receipt($ID, agent, $RUN-1): $(gnokey query vm/qeval -data "$P.Receipt($ID, \"$AGENT\", \"$RUN-1\")" -remote "$R" 2>&1 | tr '\n' ' ')"
+q() { gnokey query vm/qeval -data "$P.$1" -remote "$R" 2>&1 | sed -n 's/^data: //;/^(/p' | tr '\n' ' '; }
+echo "Totals($ID): $(q "Totals($ID)")"
+echo "Solvency(): $(q "Solvency()")"
+echo "Receipt($ID, agent, $RUN-1): $(q "Receipt($ID, \"$AGENT\", \"$RUN-1\")")"
