@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { log } from "../log";
 import { errorText } from "./format";
+import { fromHash } from "./route";
 
 export type Load<T> = { status: "loading" } | { status: "error"; error: string } | { status: "ok"; data: T };
 
@@ -31,17 +32,43 @@ export function useLoad<T>(key: string, fn: () => Promise<T>): [Load<T>, () => v
   return [state, retry];
 }
 
-export function useHash(): string {
-  const [hash, setHash] = useState(() => window.location.hash);
+const here = () => window.location.pathname + window.location.search;
+
+/**
+ * The current path and query. Same-site links move with history.pushState
+ * instead of a reload; an old #/… link is rewritten to its path on load; an
+ * in-page anchor (#exhibit) is left to the browser.
+ */
+export function useLocation(): string {
+  const [url, setUrl] = useState(() => {
+    const old = fromHash(window.location.hash);
+    if (old) window.history.replaceState(null, "", old);
+    return here();
+  });
   useEffect(() => {
-    const on = () => {
-      setHash(window.location.hash);
-      if (!window.location.hash.includes("/pay/")) window.scrollTo({ top: 0 });
+    const onPop = () => setUrl(here());
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!a || a.target || a.hasAttribute("download") || !a.href) return;
+      const to = new URL(a.href);
+      if (to.origin !== window.location.origin) return;
+      const path = to.pathname + to.search;
+      if (to.hash && path === here()) return;
+      e.preventDefault();
+      if (path + to.hash !== here() + window.location.hash)
+        window.history.pushState(null, "", path + to.hash);
+      setUrl(here());
+      if (!to.pathname.includes("/pay/")) window.scrollTo({ top: 0 });
     };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    window.addEventListener("popstate", onPop);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
-  return hash;
+  return url;
 }
 
 export function useReducedMotion(): boolean {

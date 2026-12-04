@@ -6,8 +6,8 @@ mocked. Before recording, run `scripts/live-proof.sh` once on the realm used in 
 
 ## Tabs to have open
 
-1. The web app landing page (`#/`), then the desk (`#/app`) with Adena connected as the owner key.
-2. The job page in the web app (`#/app/job/<id>`) for a fresh job, and the same job on gnoweb
+1. The web app landing page (`/`), then the desk (`/app`) with Adena connected as the owner key.
+2. The job page in the web app (`/app/job/<id>`) for a fresh job, and the same job on gnoweb
    (`…/tamias/v4:job/<id>`).
 3. A terminal in the repo root, font large, with the operator and the Tavern Shop ready to start.
 4. The Onyx block explorer, if it indexes Onyx on the day; otherwise the decision page `…:job/<id>/pay/<seq>`,

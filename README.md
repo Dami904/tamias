@@ -89,7 +89,7 @@ What it printed on Dec 4 2026 (the first lines of 4 shown):
    returns this same answer and moves nothing.
 4. The refusal names the rule that failed, its limit and what was left: the agent asked for 0.6 GNOT with 0.5 left.
 
-**Try to break it:** [tamias-gno.vercel.app/#/lab](https://tamias-gno.vercel.app/#/lab) lets you throw attacks at
+**Try to break it:** [tamias-gno.vercel.app/lab](https://tamias-gno.vercel.app/lab) lets you throw attacks at
 the demo job: a stranger, an unlisted payee, a payment over the cap or past the agent's limit, a negative or int64-max
 amount, a replayed op, an agent approving its own held payment. The live realm answers each one with the same twelve
 checks `Pay` runs, on the job's current state. Two read-only queries; nothing is signed.
@@ -383,17 +383,17 @@ reject) are signed in the Adena wallet; the site never holds a key.
 
 | Route | Shows |
 |---|---|
-| `#/` | Landing: live treasury numbers, the twelve checks one by one, a real refusal from the chain as a receipt |
-| `#/app` | The desk: your jobs once Adena is connected (only the demo job before that), solvency, an audit log |
-| `#/app/inbox` | Payments held for approval in your jobs (the demo job without a wallet) |
-| `#/app/new` | Open a job in three steps: rules (checked like `ValidateParams`), sign in Adena, fund it |
-| `#/app/job/<id>` | A job: decision queue, the selected receipt with all 12 checks, rules, agents, payees, owner actions |
-| `#/app/job/<id>/pay/<seq>` | The same desk with one decision open; Approve / Reject when it is held |
-| `#/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
-| `#/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
-| `#/lab` | Try to break it: pick an attack (a stranger, an unlisted payee, over the cap, past the limit, a negative or int64-max amount, a replay, an agent approving itself) or write your own, and the live realm answers with the checks `Pay` would run. Two read-only queries; nothing is signed |
+| `/` | Landing: live treasury numbers, the twelve checks one by one, a real refusal from the chain as a receipt |
+| `/app` | The desk: your jobs once Adena is connected (only the demo job before that), solvency, an audit log |
+| `/app/inbox` | Payments held for approval in your jobs (the demo job without a wallet) |
+| `/app/new` | Open a job in three steps: rules (checked like `ValidateParams`), sign in Adena, fund it |
+| `/app/job/<id>` | A job: decision queue, the selected receipt with all 12 checks, rules, agents, payees, owner actions |
+| `/app/job/<id>/pay/<seq>` | The same desk with one decision open; Approve / Reject when it is held |
+| `/agent/<addr>` | One agent across jobs: limits, use, and its decisions |
+| `/verify` | Asks `Receipt(job, agent, op)` the way a seller does before delivering |
+| `/lab` | Try to break it: pick an attack (a stranger, an unlisted payee, over the cap, past the limit, a negative or int64-max amount, a replay, an agent approving itself) or write your own, and the live realm answers with the checks `Pay` would run. Two read-only queries; nothing is signed |
 
-Old `#/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
+Old `/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
 exact message it sends, but has not yet been run against a real Adena extension.
 
 The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it also works on
@@ -501,8 +501,9 @@ the operator never run in CI. To use Tamias from an MCP agent, create `.claude/s
 
 [client/](client) is a dependency-free TypeScript package (Node 20+ and browsers) that the web app itself uses:
 receipts, job pages, the 12 checks, `retryable`/`nextAction` advice for every code the realm returns, the read-only
-lab, and checked `MsgCall`s for `Pay` and `Approve`. Examples in [client/README.md](client/README.md); each was run
-from the packed tarball in an empty project against Onyx. It is not on npm yet.
+lab, and checked `MsgCall`s for `Pay` and `Approve`. Published on npm as
+[`tamias-client`](https://www.npmjs.com/package/tamias-client) (`npm install tamias-client`). Examples in
+[client/README.md](client/README.md); each was run from `npm install tamias-client` in an empty project against Onyx.
 
 ## Attribution
 

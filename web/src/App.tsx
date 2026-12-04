@@ -8,12 +8,12 @@ import { Inbox } from "./pages/console/Inbox";
 import { JobDesk } from "./pages/console/JobDesk";
 import { NewJob } from "./pages/console/NewJob";
 import { Shell } from "./pages/console/Shell";
-import { useHash } from "./ui/hooks";
+import { useLocation } from "./ui/hooks";
 import { parseRoute } from "./ui/route";
 import { WalletProvider } from "./ui/wallet";
 
 function Page() {
-  const route = parseRoute(useHash());
+  const route = parseRoute(useLocation());
   switch (route.name) {
     case "landing":
       return <Landing />;

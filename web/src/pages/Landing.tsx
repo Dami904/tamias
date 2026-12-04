@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CHECKS } from "tamias-client";
 import type { Decision, Home, Job } from "tamias-client";
 import { tamias } from "../chain/tamias";
-import { CHAIN_NAME, DEMO_JOB, NETWORK_LABEL, REPO } from "../config";
+import { CHAIN_NAME, DEMO_JOB, NETWORK_LABEL, NPM, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
 import { Guilloche, Mark } from "../ui/art";
 import { Eyebrow, Gnot, Num, Skeleton } from "../ui/bits";
@@ -76,12 +76,14 @@ export function SiteHeader() {
         TAMIAS
       </a>
       <nav className="site-nav" aria-label="Site">
-        <a href="#questions">The checks</a>
-        <a href="#exhibit">A real refusal</a>
+        <a href="#questions">How it works</a>
         <a href={href.lab()}>Try to break it</a>
-        <a href={href.verify()}>Verify</a>
+        <a href={href.verify()}>Verify a receipt</a>
+        <a href={NPM} target="_blank" rel="noreferrer">
+          SDK
+        </a>
         <a href={REPO} target="_blank" rel="noreferrer">
-          Source
+          GitHub
         </a>
       </nav>
       <a className="btn btn-pill" href={href.desk()}>
@@ -365,6 +367,9 @@ export function SiteFooter() {
           </a>
           <a href={`${REPO}/blob/main/docs/SECURITY.md`} target="_blank" rel="noreferrer">
             Security notes
+          </a>
+          <a href={NPM} target="_blank" rel="noreferrer">
+            tamias-client on npm
           </a>
         </div>
         <div>

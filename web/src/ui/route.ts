@@ -1,4 +1,6 @@
-// Hash routes, so the built site works from any static host or a file path.
+// Path routes (/app/job/2, /lab, /verify?…). The host serves index.html for
+// every path (web/public/vercel.json; vite preview does it on its own).
+// Links from before, #/app/job/2, are turned into paths on load: see fromHash.
 export type Route =
   | { name: "landing" }
   | { name: "desk" }
@@ -16,12 +18,18 @@ const pos = (s: string | undefined): number | null => {
   return n >= 1 ? n : null;
 };
 
-export function parseRoute(hash: string): Route {
-  const raw = hash.replace(/^#\/?/, "");
+/** "#/lab" → "/lab". Null for anything else, like an in-page anchor (#exhibit). */
+export function fromHash(hash: string): string | null {
+  return hash.startsWith("#/") ? hash.slice(1) : null;
+}
+
+/** Reads a path with its query, e.g. "/verify?job=1". */
+export function parseRoute(url: string): Route {
+  const raw = url.replace(/^\//, "");
   const [path = "", query = ""] = raw.split("?", 2);
   let parts = path.split("/").filter(Boolean);
   if (parts.length === 0) return { name: "landing" };
-  // Links from the first version of the site: #/job/1, #/job/1/pay/6.
+  // Links from the first version of the site: /job/1, /job/1/pay/6.
   if (parts[0] === "job") parts = ["app", ...parts];
   const [a, b, c, d, e, f] = parts;
   if (a === "verify" && parts.length === 1) {
@@ -44,16 +52,16 @@ export function parseRoute(hash: string): Route {
 }
 
 export const href = {
-  landing: () => "#/",
-  desk: () => "#/app",
-  inbox: () => "#/app/inbox",
-  newJob: () => "#/app/new",
-  job: (id: number) => `#/app/job/${id}`,
-  decision: (job: number, seq: number) => `#/app/job/${job}/pay/${seq}`,
-  agent: (a: string) => `#/agent/${a}`,
-  lab: () => "#/lab",
+  landing: () => "/",
+  desk: () => "/app",
+  inbox: () => "/app/inbox",
+  newJob: () => "/app/new",
+  job: (id: number) => `/app/job/${id}`,
+  decision: (job: number, seq: number) => `/app/job/${job}/pay/${seq}`,
+  agent: (a: string) => `/agent/${a}`,
+  lab: () => "/lab",
   verify: (p: Record<string, string> = {}) => {
     const q = new URLSearchParams(p).toString();
-    return `#/verify${q ? `?${q}` : ""}`;
+    return `/verify${q ? `?${q}` : ""}`;
   },
 };

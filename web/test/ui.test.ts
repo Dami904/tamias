@@ -2,41 +2,55 @@ import { describe, expect, it } from "vitest";
 import { call, gasFor } from "../src/chain/adena";
 import { realmVersion } from "../src/config";
 import { gnot, share, stamp } from "../src/ui/format";
-import { href, parseRoute } from "../src/ui/route";
+import { fromHash, href, parseRoute } from "../src/ui/route";
 
 describe("routes", () => {
   it("reads every page", () => {
+    expect(parseRoute("/")).toEqual({ name: "landing" });
     expect(parseRoute("")).toEqual({ name: "landing" });
-    expect(parseRoute("#/app")).toEqual({ name: "desk" });
-    expect(parseRoute("#/app/inbox")).toEqual({ name: "inbox" });
-    expect(parseRoute("#/app/new")).toEqual({ name: "new" });
-    expect(parseRoute("#/app/job/3")).toEqual({ name: "job", id: 3, seq: null });
-    expect(parseRoute("#/app/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
-    expect(parseRoute("#/agent/g1abc")).toEqual({ name: "agent", address: "g1abc" });
-    expect(parseRoute("#/lab")).toEqual({ name: "lab" });
-    expect(parseRoute("#/lab/x")).toEqual({ name: "notfound", path: "lab/x" });
-    expect(parseRoute("#/verify?job=1&op=a-b")).toEqual({ name: "verify", params: { job: "1", op: "a-b" } });
+    expect(parseRoute("/app")).toEqual({ name: "desk" });
+    expect(parseRoute("/app/")).toEqual({ name: "desk" });
+    expect(parseRoute("/app/inbox")).toEqual({ name: "inbox" });
+    expect(parseRoute("/app/new")).toEqual({ name: "new" });
+    expect(parseRoute("/app/job/3")).toEqual({ name: "job", id: 3, seq: null });
+    expect(parseRoute("/app/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
+    expect(parseRoute("/agent/g1abc")).toEqual({ name: "agent", address: "g1abc" });
+    expect(parseRoute("/lab")).toEqual({ name: "lab" });
+    expect(parseRoute("/lab/x")).toEqual({ name: "notfound", path: "lab/x" });
+    expect(parseRoute("/verify?job=1&op=a-b")).toEqual({ name: "verify", params: { job: "1", op: "a-b" } });
   });
 
   it("keeps the first version's links working", () => {
-    expect(parseRoute("#/job/1")).toEqual({ name: "job", id: 1, seq: null });
-    expect(parseRoute("#/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
+    expect(parseRoute("/job/1")).toEqual({ name: "job", id: 1, seq: null });
+    expect(parseRoute("/job/1/pay/6")).toEqual({ name: "job", id: 1, seq: 6 });
+  });
+
+  it("turns old #/ links into paths, and leaves in-page anchors alone", () => {
+    expect(fromHash("#/lab")).toBe("/lab");
+    expect(fromHash("#/app/job/2/pay/6")).toBe("/app/job/2/pay/6");
+    expect(fromHash("#/verify?job=1&op=a")).toBe("/verify?job=1&op=a");
+    expect(fromHash("#/")).toBe("/");
+    expect(fromHash("#exhibit")).toBeNull();
+    expect(fromHash("#questions")).toBeNull();
+    expect(fromHash("")).toBeNull();
   });
 
   it("refuses ids that aren't positive whole numbers", () => {
     for (const h of [
-      "#/app/job/0",
-      "#/app/job/-1",
-      "#/app/job/1e3",
-      "#/app/job/x",
-      "#/app/job/1/pay/0",
-      "#/nope",
+      "/app/job/0",
+      "/app/job/-1",
+      "/app/job/1e3",
+      "/app/job/x",
+      "/app/job/1/pay/0",
+      "/nope",
     ]) {
       expect(parseRoute(h).name).toBe("notfound");
     }
   });
 
   it("builds links that parse back", () => {
+    expect(href.landing()).toBe("/");
+    expect(href.lab()).toBe("/lab");
     expect(parseRoute(href.decision(2, 9))).toEqual({ name: "job", id: 2, seq: 9 });
     const v = href.verify({ job: "1", agent: "g1x", op: "smoke-1" });
     expect(parseRoute(v)).toEqual({ name: "verify", params: { job: "1", agent: "g1x", op: "smoke-1" } });

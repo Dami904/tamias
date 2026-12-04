@@ -157,7 +157,5 @@ the old one.
 
 ## Not done
 
-- `tamias-client` is not published to npm yet.
-
 - No mainnet deployment.
 - No refund from a payee: Tamias makes sure a payment was allowed, not that the seller delivered.
