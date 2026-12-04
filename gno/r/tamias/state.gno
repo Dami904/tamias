@@ -163,8 +163,9 @@ type Payment struct {
 }
 
 var (
-	jobs   avl.Tree // padded id -> *Job
-	nextID uint64
+	jobs    avl.Tree // padded id -> *Job
+	byOwner avl.Tree // owner + "/" + padded id -> *Job, for the owner/<address> page
+	nextID  uint64
 )
 
 func pad(n uint64) string {

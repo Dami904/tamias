@@ -3,7 +3,6 @@ import { call, gasFor } from "../src/chain/adena";
 import { realmVersion } from "../src/config";
 import { gnot, share, stamp } from "../src/ui/format";
 import { href, parseRoute } from "../src/ui/route";
-import { ownedBy } from "../src/ui/scope";
 
 describe("routes", () => {
   it("reads every page", () => {
@@ -42,24 +41,9 @@ describe("routes", () => {
   });
 });
 
-describe("whose jobs", () => {
-  const jobs = [
-    { id: 1, owner: "g1owner" },
-    { id: 2, owner: "g1someone" },
-    { id: 3, owner: "g1owner" },
-  ];
-  it("keeps only the connected wallet's jobs", () => {
-    expect(ownedBy(jobs, "g1owner").map((j) => j.id)).toEqual([1, 3]);
-    expect(ownedBy(jobs, "g1nobody")).toEqual([]);
-  });
-  it("keeps every job when no wallet is connected", () => {
-    expect(ownedBy(jobs, null)).toEqual(jobs);
-  });
-});
-
 describe("realm version", () => {
   it("reads the version from the realm path", () => {
-    expect(realmVersion("gno.land/r/g1abc/tamias/v4")).toBe("v4");
+    expect(realmVersion("gno.land/r/g1abc/tamias/v5")).toBe("v5");
     expect(realmVersion("gno.land/r/g1abc/tamias/v12")).toBe("v12");
     expect(realmVersion("gno.land/r/g1abc/tamias")).toBe("");
   });
@@ -100,7 +84,7 @@ describe("wallet calls", () => {
       value: {
         caller: me,
         send: "",
-        pkg_path: "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4",
+        pkg_path: "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5",
         func: "Approve",
         args: ["1", agent, "mcp-1"],
       },

@@ -1,12 +1,10 @@
-import { useState } from "react";
 import { type Home, type Job, shortAddr } from "../../chain/pages";
 import { tamias } from "../../chain/tamias";
-import { gnowebUrl } from "../../config";
+import { DEMO_JOB, gnowebUrl } from "../../config";
 import { Chip, ErrorBox, Gnot, Meter, Num, Skeleton } from "../../ui/bits";
 import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
-import { ownedBy } from "../../ui/scope";
 import { useWallet } from "../../ui/wallet";
 import { Shell } from "./Shell";
 
@@ -15,9 +13,9 @@ interface Data {
   jobs: Job[];
 }
 
-async function load(): Promise<Data> {
-  const home = await tamias.home();
-  return { home, jobs: await tamias.jobs(home) };
+async function load(owner: string | null): Promise<Data> {
+  const [home, jobs] = await Promise.all([tamias.home(), tamias.visibleJobs(owner, DEMO_JOB)]);
+  return { home, jobs };
 }
 
 /** The opening sentence, Hollis-style: what is true right now, in words. */
@@ -52,7 +50,8 @@ function narrative({ home, jobs }: Data) {
 }
 
 export function Desk() {
-  const [state, retry] = useLoad("desk", load);
+  const w = useWallet();
+  const [state, retry] = useLoad(`desk/${w.address ?? "demo"}`, () => load(w.address));
   return (
     <Shell
       tab="desk"
@@ -70,70 +69,42 @@ export function Desk() {
   );
 }
 
-/** Says whose jobs are on screen: the public ledger, or the connected wallet's own. */
-function Scope({
-  address,
-  mine,
-  showAll,
-  setShowAll,
-  connect,
-}: {
-  address: string | null;
-  mine: number;
-  showAll: boolean;
-  setShowAll: (v: boolean) => void;
-  connect: () => void;
-}) {
+/** Says whose jobs are on screen: the connected wallet's own, or only the public demo job. */
+function Scope({ address, count, connect }: { address: string | null; count: number; connect: () => void }) {
   if (!address) {
     return (
       <p className="scope">
-        <b>Public view.</b> Every job on the Tamias realm, read straight from the Onyx chain; reading needs no
-        wallet. The jobs here were opened by the project's own testnet keys for the live proof and the demo.{" "}
+        <b>Demo job only.</b> Without a wallet you see the project's own public demo job, nobody else's.{" "}
         <button type="button" className="linklike" onClick={connect}>
           Connect Adena
         </button>{" "}
-        to see and run your own.
+        to see your jobs: only the ones your address owns.
       </p>
     );
   }
-  if (mine === 0) {
+  if (count === 0) {
     return (
       <p className="scope">
-        <b>{shortAddr(address)} owns no jobs yet.</b> <a href={href.newJob()}>Open your first job</a>. Below
-        is every job on the realm, read-only.
+        <b>{shortAddr(address)} owns no jobs yet.</b> <a href={href.newJob()}>Open your first job</a>.
       </p>
     );
   }
   return (
     <p className="scope">
-      <b>{showAll ? "Every job on the realm" : `Your jobs (${mine})`}</b> · owner {shortAddr(address)} ·{" "}
-      <button type="button" className="linklike" onClick={() => setShowAll(!showAll)}>
-        {showAll ? "show only mine" : "show every job on the realm"}
-      </button>
+      <b>Your jobs ({count})</b> · owner {shortAddr(address)}. Only jobs this address owns are shown.
     </p>
   );
 }
 
 function DeskBody({ d }: { d: Data }) {
   const w = useWallet();
-  const [showAll, setShowAll] = useState(false);
-  const mine = ownedBy(d.jobs, w.address);
-  const home = d.home;
-  const jobs = w.address && mine.length > 0 && !showAll ? mine : d.jobs;
+  const { home, jobs } = d;
   const decisions = jobs.reduce((s, j) => s + (j.decisions[0]?.seq ?? 0), 0);
-  const shown = new Set(jobs.map((j) => j.id));
-  const rows = home.jobs.filter((j) => shown.has(j.id));
-  const refused = rows.reduce((s, j) => s + j.refusals, 0);
-  const paid = rows.reduce((s, j) => s + j.spent, 0n);
+  const refused = tamias.feed(jobs).filter((x) => x.outcome === "refused").length;
+  const paid = jobs.reduce((s, j) => s + j.spent, 0n);
   return (
     <>
-      <Scope
-        address={w.address}
-        mine={w.address ? mine.length : 0}
-        showAll={showAll}
-        setShowAll={setShowAll}
-        connect={() => void w.connect()}
-      />
+      <Scope address={w.address} count={jobs.length} connect={() => void w.connect()} />
       <p className="narrative">{narrative(d)}</p>
       <section className="kpis">
         <article className="box kpi kpi-ink">

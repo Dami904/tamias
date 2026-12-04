@@ -2,11 +2,13 @@ import { ErrorBox, Skeleton } from "../../ui/bits";
 import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
+import { useWallet } from "../../ui/wallet";
 import { Shell, loadHeld } from "./Shell";
 
-/** Every payment waiting for a person, across all jobs. */
+/** Every payment waiting for a person, across the jobs this visitor may see. */
 export function Inbox() {
-  const [state, retry] = useLoad("inbox", loadHeld);
+  const w = useWallet();
+  const [state, retry] = useLoad(`inbox/${w.address ?? "demo"}`, () => loadHeld(w.address));
   return (
     <Shell
       tab="inbox"

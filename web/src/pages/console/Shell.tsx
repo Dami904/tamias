@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { tamias } from "../../chain/tamias";
-import { CHAIN_ID, realmVersion } from "../../config";
+import { CHAIN_ID, DEMO_JOB, realmVersion } from "../../config";
 import { Guilloche } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
@@ -9,11 +9,10 @@ import { useWallet } from "../../ui/wallet";
 
 type Tab = "desk" | "inbox" | "new" | "verify" | "agent" | "job";
 
-/** Held decisions across every job, for the Inbox badge and page. */
-export async function loadHeld() {
-  const home = await tamias.home();
-  const jobs = await tamias.jobs(home);
-  return { home, jobs, held: tamias.feed(jobs).filter((d) => d.outcome === "held") };
+/** Held decisions across the jobs this visitor may see, for the Inbox badge and page. */
+export async function loadHeld(owner: string | null) {
+  const jobs = await tamias.visibleJobs(owner, DEMO_JOB);
+  return { jobs, held: tamias.feed(jobs).filter((d) => d.outcome === "held") };
 }
 
 function Clock() {
@@ -44,9 +43,9 @@ export function Shell({
   actions,
   children,
 }: { tab: Tab; title: ReactNode; chips?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  const [held] = useLoad("held-badge", loadHeld);
-  const n = held.status === "ok" ? held.data.held.length : null;
   const w = useWallet();
+  const [held] = useLoad(`held-badge/${w.address ?? "demo"}`, () => loadHeld(w.address));
+  const n = held.status === "ok" ? held.data.held.length : null;
   return (
     <div className="console">
       <aside className="side">

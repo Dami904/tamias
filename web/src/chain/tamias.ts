@@ -10,6 +10,7 @@ import {
   parseEval,
   parseHome,
   parseJob,
+  parseOwner,
   shortAddr,
 } from "./pages";
 import { Rpc, RpcError } from "./rpc";
@@ -118,9 +119,19 @@ export class Tamias {
     return this.rpc.latestBlock();
   }
 
-  /** Every job page, newest first (the home page lists newest first). */
-  async jobs(home: Home): Promise<Job[]> {
-    const pages = await Promise.all(home.jobs.slice(0, 50).map((j) => this.job(j.id)));
+  /**
+   * The jobs this visitor may see: with a wallet, only the jobs it owns (from
+   * the realm's owner/<address> page); without one, only the public demo job.
+   * No other owner's job is read.
+   */
+  async visibleJobs(owner: string | null, demoJob: number): Promise<Job[]> {
+    if (!owner) {
+      const demo = await this.job(demoJob);
+      return demo ? [demo] : [];
+    }
+    if (!/^g1[02-9ac-hj-np-z]{38}$/.test(owner)) throw new RangeError("not a g1 address");
+    const mine = parseOwner(await this.render(`owner/${owner}`));
+    const pages = await Promise.all(mine.jobs.slice(0, 50).map((j) => this.job(j.id)));
     return pages.filter((j): j is Job => j !== null);
   }
 

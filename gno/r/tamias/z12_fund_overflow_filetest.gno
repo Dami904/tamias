@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	tamias "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4"
+	tamias "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"
 )
 
 var owner = testutils.TestAddress("owner")
@@ -16,7 +16,7 @@ var owner = testutils.TestAddress("owner")
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "big", 1000, 0, 0, 0, 0, "never", 0, 0)
-	realmAddr := chain.PackageAddress("gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4")
+	realmAddr := chain.PackageAddress("gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5")
 	testing.IssueCoins(realmAddr, chain.Coins{{"ugnot", math.MaxInt64}})
 	testing.SetOriginSend(chain.Coins{{"ugnot", math.MaxInt64}})
 	tamias.Fund(cross(cur), id)

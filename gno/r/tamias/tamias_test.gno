@@ -12,7 +12,7 @@ import (
 	"gno.land/p/nt/testutils/v0"
 )
 
-const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4"
+const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"
 
 var (
 	self     = chain.PackageAddress(pkgPath)
@@ -886,4 +886,35 @@ func TestHoldAfterResetSameSecond(cur realm, t *testing.T) {
 		t.Fatalf("rejected hold still counted in the window: %d entries", n)
 	}
 	solvent(t, id)
+}
+
+// The home page shows totals only: no job's title, owner or link, so a
+// visitor cannot browse other people's work. An owner finds their own jobs
+// on owner/<address>, which lists only that owner's jobs.
+func TestPrivateHome(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(owner))
+	mine := OpenJob(cross(cur), "secret plan A", 1_000, 0, 0, 0, 0, "never", 0, 0)
+	testing.SetRealm(testing.NewUserRealm(judge))
+	theirs := OpenJob(cross(cur), "other plan", 1_000, 0, 0, 0, 0, "never", 0, 0)
+	home := Render("")
+	if strings.Contains(home, "secret plan A") || strings.Contains(home, "other plan") ||
+		strings.Contains(home, "(:job/") || strings.Contains(home, owner.String()[:8]) {
+		t.Fatalf("home must not list jobs:\n%s", home)
+	}
+	if !strings.Contains(home, "decisions recorded") {
+		t.Fatalf("home lacks totals:\n%s", home)
+	}
+	page := Render("owner/" + owner.String())
+	if !strings.Contains(page, "secret plan A") || !strings.Contains(page, "(:job/"+idStr(mine)+")") {
+		t.Fatalf("owner page lacks the owner's job:\n%s", page)
+	}
+	if strings.Contains(page, "other plan") || strings.Contains(page, "(:job/"+idStr(theirs)+")") {
+		t.Fatalf("owner page shows another owner's job:\n%s", page)
+	}
+	if !strings.Contains(Render("owner/"+stranger.String()), "No jobs") {
+		t.Fatal("an owner with no jobs must say so")
+	}
+	if !strings.Contains(Render("owner/g1nope"), "Not found") {
+		t.Fatal("invalid owner address must render Not found")
+	}
 }

@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHECKS, checkResults } from "../src/chain/checks";
 import { parseGnot, splitRow, unescapeMd } from "../src/chain/markdown";
-import { isNotFound, parseDecision, parseEval, parseHome, parseJob, shortAddr } from "../src/chain/pages";
+import {
+  isNotFound,
+  parseDecision,
+  parseEval,
+  parseHome,
+  parseJob,
+  parseOwner,
+  shortAddr,
+} from "../src/chain/pages";
 import { Rpc, RpcError } from "../src/chain/rpc";
 import { Tamias } from "../src/chain/tamias";
 
@@ -265,5 +273,71 @@ describe("receipt lookup", () => {
     expect(atob(JSON.parse(f.calls[0] ?? "{}").params.data)).toBe(
       `gno.land/r/x/tamias/v3.Receipt(1, "${agent}", "smoke-1")`,
     );
+  });
+});
+
+describe("private realm pages (v5)", () => {
+  it("reads the totals from a home page that lists no jobs", () => {
+    const h = parseHome(fx("home-v5"));
+    expect(h.jobs).toEqual([]);
+    expect(h.totals).toEqual({ jobs: 2, agents: 3, decisions: 14, refusals: 7, paid: 2_150_000n });
+  });
+  it("reads one owner's jobs, and only those", () => {
+    const o = parseOwner(fx("owner"));
+    expect(o.owner).toBe("g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j");
+    expect(o.jobs.map((j) => j.id)).toEqual([2, 1]);
+    expect(o.jobs[0]).toEqual({
+      id: 2,
+      title: "Market research · week 49",
+      owner: "g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j",
+      status: "active",
+      budget: 4_000_000n,
+      spent: 1_800_000n,
+      refusals: 5,
+    });
+  });
+  it("an owner with no jobs has none", () => {
+    expect(parseOwner(fx("owner-none")).jobs).toEqual([]);
+  });
+  it("refuses a page that is not an owner page", () => {
+    expect(() => parseOwner(fx("home-v5"))).toThrow();
+  });
+});
+
+describe("whose jobs are read", () => {
+  function pages() {
+    const paths: string[] = [];
+    const impl = (async (_u: unknown, init?: RequestInit) => {
+      const path = atob(JSON.parse(String(init?.body)).params.data).split(":")[1] ?? "";
+      paths.push(path);
+      if (path.startsWith("owner/")) return ok(fx("owner"))();
+      return ok(path.includes("/pay/") ? fx("pay6") : fx("job1"))();
+    }) as typeof fetch;
+    return { impl, paths };
+  }
+
+  it("without a wallet, reads only the demo job", async () => {
+    const r = pages();
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: r.impl }), "gno.land/r/x/tamias/v5");
+    const jobs = await t.visibleJobs(null, 2);
+    expect(jobs).toHaveLength(1);
+    expect(r.paths.filter((p) => !p.includes("/pay/"))).toEqual(["job/2"]);
+  });
+
+  it("with a wallet, reads the owner page, then only that owner's jobs", async () => {
+    const r = pages();
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: r.impl }), "gno.land/r/x/tamias/v5");
+    const me = "g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j";
+    await t.visibleJobs(me, 2);
+    const reads = r.paths.filter((p) => !p.includes("/pay/"));
+    expect(reads[0]).toBe(`owner/${me}`);
+    expect(reads.slice(1).sort()).toEqual(["job/1", "job/2"]);
+  });
+
+  it("never asks for an owner page with a malformed address", async () => {
+    const r = pages();
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: r.impl }), "gno.land/r/x/tamias/v5");
+    await expect(t.visibleJobs("g1nope/../x", 2)).rejects.toThrow();
+    expect(r.paths).toEqual([]);
   });
 });

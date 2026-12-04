@@ -14,7 +14,7 @@ if (!key) throw new Error("RENDER_API_KEY is not set (in .env or the environment
 const NAME = "tamias-tavern-shop";
 const REPO = "https://github.com/Dami904/tamias";
 const SHOP = "g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq";
-const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4";
+const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
 
 async function api(method, path, body) {
   const res = await fetch(`https://api.render.com/v1${path}`, {

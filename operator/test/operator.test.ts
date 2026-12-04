@@ -17,7 +17,7 @@ import { Tools } from "../src/tools.js";
 
 const SHOP_ADDR = "g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq";
 const AGENT = "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
-const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4";
+const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
 
 // A fake chain shared by the shop (receipts) and the operator (reads, signer).
 type Chain = {

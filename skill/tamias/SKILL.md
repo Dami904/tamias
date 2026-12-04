@@ -12,7 +12,7 @@ realm to pay, and the realm decides.
 Live realm (Onyx testnet, gnomcp profile `testnet`):
 
 ```
-gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4
+gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5
 ```
 
 Never guess another path. If the user names a different deployment, list it with `gno_packages` first.

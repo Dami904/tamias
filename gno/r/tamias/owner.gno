@@ -42,6 +42,7 @@ func OpenJob(cur realm, title string, budget, perTxCap, windowMax, windowSecs in
 		ApprovalSecs: defaultApprovalSecs, PolicyVersion: 1,
 	}
 	jobs.Set(pad(j.ID), j)
+	byOwner.Set(caller.String()+"/"+pad(j.ID), j)
 	chain.Emit("JobOpened", "job", idStr(j.ID), "owner", caller.String())
 	return j.ID
 }

@@ -13,9 +13,25 @@ export interface JobSummary {
   refusals: number;
 }
 
+export interface Totals {
+  jobs: number;
+  agents: number;
+  decisions: number;
+  refusals: number;
+  paid: bigint;
+}
+
 export interface Home {
   balance: bigint;
   owed: bigint;
+  totals: Totals;
+  /** Listed only by realms before v5; v5's home page lists no jobs. */
+  jobs: JobSummary[];
+}
+
+/** One owner's jobs, from the realm's owner/<address> page (v5). */
+export interface OwnerJobs {
+  owner: string;
   jobs: JobSummary[];
 }
 
@@ -103,7 +119,38 @@ export function parseHome(md: string): Home {
       refusals: int(refusals, "refusals"),
     };
   });
-  return { balance: gnotCell(m[1] ?? ""), owed: gnotCell(m[2] ?? ""), jobs };
+  const t = md.match(
+    /\*\*(\d+)\*\* jobs · \*\*(\d+)\*\* agent seats · \*\*(\d+)\*\* decisions recorded \(\*\*(\d+)\*\* refused\) · \*\*([^*]+)\*\* paid to payees/,
+  );
+  const totals: Totals = t
+    ? {
+        jobs: int(t[1] ?? "", "jobs"),
+        agents: int(t[2] ?? "", "agent seats"),
+        decisions: int(t[3] ?? "", "decisions"),
+        refusals: int(t[4] ?? "", "refusals"),
+        paid: gnotCell(t[5] ?? ""),
+      }
+    : { jobs: 0, agents: 0, decisions: 0, refusals: 0, paid: 0n };
+  return { balance: gnotCell(m[1] ?? ""), owed: gnotCell(m[2] ?? ""), totals, jobs };
+}
+
+export function parseOwner(md: string): OwnerJobs {
+  const m = md.match(/^# Jobs of `(g1[a-z0-9]+)`/m);
+  if (!m) throw new Error("owner page: no header");
+  const owner = m[1] ?? "";
+  const jobs = tableAfter(md, "| Job |").map((r): JobSummary => {
+    const [id = "", title = "", status = "", budget = "", spent = "", refusals = ""] = r;
+    return {
+      id: int(linkText(id), "job id"),
+      title: unescapeMd(title),
+      owner,
+      status,
+      budget: gnotCell(budget),
+      spent: gnotCell(spent),
+      refusals: int(refusals, "refusals"),
+    };
+  });
+  return { owner, jobs };
 }
 
 function outcomeOf(mark: string): Outcome {

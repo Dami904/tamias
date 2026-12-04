@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CHECKS } from "../chain/checks";
 import type { Decision, Home, Job } from "../chain/pages";
 import { tamias } from "../chain/tamias";
-import { REPO } from "../config";
+import { DEMO_JOB, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
 import { Chipmunk, Guilloche } from "../ui/art";
 import { Folio, Gnot, Num, Skeleton } from "../ui/bits";
@@ -17,9 +17,9 @@ interface Live {
 }
 
 async function loadLive(): Promise<Live> {
-  const home = await tamias.home();
-  const jobs = await tamias.jobs(home);
-  // Exhibit A: the newest refusal on record, read from its own page.
+  // Realm-wide totals, and the public demo job only: no other owner's job is read.
+  const [home, jobs] = await Promise.all([tamias.home(), tamias.visibleJobs(null, DEMO_JOB)]);
+  // Exhibit A: the demo job's newest refusal, read from its own page.
   const refused = tamias.feed(jobs).find((d) => d.outcome === "refused");
   const exhibit = refused ? await tamias.decision(refused.jobId, refused.seq) : null;
   return { home, jobs, exhibit };
@@ -97,8 +97,8 @@ export function SiteHeader() {
 }
 
 function Hero({ live }: { live: Live | null }) {
-  const decisions = live ? live.jobs.reduce((s, j) => s + (j.decisions[0]?.seq ?? 0), 0) : 0;
-  const refused = live ? live.home.jobs.reduce((s, j) => s + j.refusals, 0) : 0;
+  const decisions = live ? live.home.totals.decisions : 0;
+  const refused = live ? live.home.totals.refusals : 0;
   return (
     <section className="hero">
       <div className="hero-copy">

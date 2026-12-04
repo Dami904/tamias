@@ -10,7 +10,7 @@
 # and the unspent GNOT comes back.
 #
 # Uses the maintainer's local testnet keys (~/.barkeep); never runs in CI.
-# Usage: bash scripts/live-proof.sh [realm path]   (default: tamias/v4)
+# Usage: bash scripts/live-proof.sh [realm path]   (default: tamias/v5)
 #        HELPER_KEY=helper   name of the helper's key in the keyring
 set -uo pipefail
 export PATH="$HOME/.gno/bin:$PATH"
@@ -19,7 +19,7 @@ R="${ONYX_RPC:-https://rpc.onyx.testnets.gno.land:443}"; C=onyx-1
 OWNER=g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j
 AGENT=g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka
 SELLER=g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq
-P="${1:-gno.land/r/$OWNER/tamias/v4}"
+P="${1:-gno.land/r/$OWNER/tamias/v5}"
 HELPER_KEY="${HELPER_KEY:-helper}"
 RUN="proof-$(date -u +%s)"
 

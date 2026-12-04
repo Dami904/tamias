@@ -18,6 +18,10 @@ func Render(path string) string {
 	switch {
 	case path == "" || path == "/":
 		return renderHome()
+	case len(parts) == 2 && parts[0] == "owner":
+		if a := address(parts[1]); a.IsValid() {
+			return renderOwner(a)
+		}
 	case len(parts) == 2 && parts[0] == "agent":
 		if a := address(parts[1]); a.IsValid() {
 			return renderAgent(a)
@@ -41,7 +45,7 @@ func Render(path string) string {
 			}
 		}
 	}
-	return "# Not found\n\n[Back to Tamias](/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4)\n"
+	return "# Not found\n\n[Back to Tamias](/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)\n"
 }
 
 func jobFromStr(s string) *Job {
@@ -134,13 +138,33 @@ func renderHome() string {
 	b.WriteString("**" + strconv.Itoa(jobs.Size()) + "** jobs · **" + strconv.Itoa(agents) + "** agent seats · **" +
 		strconv.Itoa(decisions) + "** decisions recorded (**" + strconv.Itoa(refusals) + "** refused) · **" +
 		gnot(paid) + "** paid to payees\n\n")
-	b.WriteString("| Job | Title | Owner | Status | Budget | Spent | Refusals |\n|---|---|---|---|---|---|---|\n")
-	jobs.ReverseIterate("", "", func(_ string, v any) bool {
+	b.WriteString("Jobs are not listed here. An owner finds theirs at `:owner/<address>`.\n")
+	return b.String()
+}
+
+// maxOwnerRows bounds the owner page, so its cost doesn't grow with history.
+const maxOwnerRows = 50
+
+// renderOwner lists one owner's jobs, newest first, from the byOwner index:
+// no other owner's job is read.
+func renderOwner(o address) string {
+	var b strings.Builder
+	b.WriteString("# Jobs of `" + o.String() + "`\n\n")
+	prefix := o.String() + "/"
+	n := 0
+	byOwner.ReverseIterate(prefix, prefix+"~", func(_ string, v any) bool {
 		j := v.(*Job)
-		b.WriteString("| [" + idStr(j.ID) + "](:job/" + idStr(j.ID) + ") | " + esc(j.Title) + " | `" + short(j.Owner) + "` | " + j.Status +
+		if n == 0 {
+			b.WriteString("| Job | Title | Status | Budget | Spent | Refusals |\n|---|---|---|---|---|---|\n")
+		}
+		b.WriteString("| [" + idStr(j.ID) + "](:job/" + idStr(j.ID) + ") | " + esc(j.Title) + " | " + j.Status +
 			" | " + gnot(j.Params.Budget) + " | " + gnot(j.Spent) + " | " + strconv.Itoa(j.Refusals) + " |\n")
-		return false
+		n++
+		return n >= maxOwnerRows
 	})
+	if n == 0 {
+		b.WriteString("No jobs for this owner.\n")
+	}
 	return b.String()
 }
 

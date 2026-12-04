@@ -36,7 +36,7 @@ function defaultPayCommand(): string[] {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const shops = (env.SHOP_ORIGINS ?? "http://localhost:8787").split(",").map((s) => new URL(s.trim()).origin);
-  const realm = env.TAMIAS_REALM ?? "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4";
+  const realm = env.TAMIAS_REALM ?? "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
   const agent = env.AGENT_ADDRESS ?? "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
   const job = env.TAMIAS_JOB ?? "1";
   if (!REALM_RE.test(realm)) throw new Error("TAMIAS_REALM is not a realm path");
