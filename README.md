@@ -19,7 +19,7 @@ approvals above a threshold. Every check runs on-chain at the moment of payment.
 stored on-chain with its reason, the limit that failed and what was left under it, so the job's page is its own audit
 log.
 
-[Judge in 60 seconds](#judge-in-60-seconds) · [Live proof](#live-proof-one-job-on-onyx) ·
+[Judge in 60 seconds](#judge-in-60-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
 [How it decides](#how-it-decides) · [Limitations](#limitations)
 
 ## Judge in 60 seconds
@@ -380,13 +380,14 @@ gno/
   r/tamias/          the realm: state, pay, owner actions, reads, pages, tests, filetests
 seller/              Tavern Shop: 402 offers, claim tokens, receipt check
 operator/            AI agent: Gemini, typed tools, journal
-web/                 read-only explorer: live realm pages, check rail, receipt check
+web/                 web app: landing page, owner desk (Adena signing), receipt check
 skill/tamias/        Claude Code skill for paying through gnomcp
 scripts/
   test.sh            gno fmt, lint, checklist patterns, test
   deploy-onyx.sh     deploys a package to Onyx (needs a funded key)
-  live-*.sh / .mjs   live runs against Onyx: smoke test, pay, shop purchase
-docs/                API_NOTES, LIMITATIONS, THREAT_MODEL, SECURITY
+  live-*.sh / .mjs   live runs against Onyx: proof of every scene, seeding, smoke test, pay,
+                     shop purchase, making a testnet key
+docs/                API_NOTES, ONYX-LOG, LIMITATIONS, THREAT_MODEL, SECURITY, DEMO, SUBMISSION
 PLAN.md              build plan and schedule
 ```
 
@@ -398,7 +399,7 @@ git clone --depth 1 --branch v1.8.0 https://github.com/gnolang/gno.git ~/gno-roo
 bash scripts/test.sh
 
 # TypeScript: Node 22+ and pnpm
-pnpm install
+pnpm install --frozen-lockfile
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 # The web app against the live v4 realm, at http://localhost:5173
@@ -407,14 +408,14 @@ pnpm --filter @tamias/web dev
 # Tavern Shop against the live v4 realm (SHOP_ADDRESS must be a payee of your job)
 SHOP_ADDRESS=g1... pnpm --filter @tamias/seller dev
 
-# Operator: scripted (no model), or Gemini-driven with GEMINI_API_KEY set in .env
+# Operator: scripted (no model), or Gemini-driven with GEMINI_API_KEY set in .env (copy .env.example)
 pnpm --filter @tamias/operator dev --scripted joke
 pnpm --filter @tamias/operator dev "Buy a joke and a rumour"
 ```
 
 Paying needs an agent key in your local `gnokey` keyring that is an agent of a funded job; the `live-*` scripts and
-the operator never run in CI. To use Tamias from an MCP agent, copy [skill/tamias/SKILL.md](skill/tamias/SKILL.md)
-to `.claude/skills/tamias/` and run gnomcp with the `testnet` profile.
+the operator never run in CI. To use Tamias from an MCP agent, create `.claude/skills/tamias/` and copy
+[skill/tamias/SKILL.md](skill/tamias/SKILL.md) into it, and run gnomcp with the `testnet` profile.
 
 ## Attribution
 

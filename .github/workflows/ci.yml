@@ -36,6 +36,9 @@ jobs:
       - name: fmt, lint, test
         run: bash scripts/test.sh
 
+      - name: CI never runs scripts that need a funded key or a live chain
+        run: "! grep -rnE 'scripts/(live|deploy)-' .github/workflows"
+
   node:
     runs-on: ubuntu-latest
     timeout-minutes: 10

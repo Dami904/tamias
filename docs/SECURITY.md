@@ -1,13 +1,17 @@
 # Security review
 
-What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3` (deployed at height
-1598554 with the fixes below; v2 predates cases 2 and 11) and its rules package
+What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4` (deployed at height
+1616846, Dec 4 2026; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
 `.../p/.../tamias/policy/v2`, checked against Gno's own review checklist for realms
 ([`docs/resources/gno-ai-contract-review.md`](https://github.com/gnolang/gno/blob/v1.8.0/docs/resources/gno-ai-contract-review.md),
 v1.8.0, the release Onyx runs), and the attack list from [PLAN.md](../PLAN.md) section 8. Who is trusted and what each
 compromised key can do is in [THREAT_MODEL.md](THREAT_MODEL.md). What is not handled is in [LIMITATIONS.md](LIMITATIONS.md).
 
-This is a self-review by the authors, not an external audit.
+This is a self-review by the authors, not an external audit. Before the v4 deploy, the code added since v3 (history
+compaction into receipts, the 10,000-decision `HISTORY_FULL` cap, the per-agent-tree refusal budget, the checks view,
+agent pages and the When column) was reviewed against the same checklist. Five fund-safety guards were deleted one at
+a time, and the suite failed each time. Its two minor findings, both about storage and neither touching funds, are in
+[LIMITATIONS.md](LIMITATIONS.md).
 
 ## Gno review checklist (11 cases)
 

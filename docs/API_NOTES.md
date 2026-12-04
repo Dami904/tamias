@@ -82,7 +82,7 @@ The owner's balance rose by 1,260,000 (the refund minus the 40,000 fee). v1 `Sol
 After the run: spent 0.8 GNOT, held 0, `Solvency()` owed 2.2 GNOT and the job page rendered via `vm/qrender`.
 A paying call costs about 0.015 GNOT in fees at the floor price plus its storage deposit.
 
-## Seeded job 2, "Market research · week 49" (`scripts/live-seed.sh`, v3, Dec 4 2026)
+## Seeded job 2, "Market research · week 49" (`scripts/live-seed.sh`, older v3 deployment, Dec 4 2026)
 
 - `OpenJob` + `AddAgent` + `AddPayee` (+ a failed `Fund`) took the owner from 4,693,900 to 3,156,400 ugnot: about
   1.5 GNOT, mostly storage deposit, not the 0.04 GNOT fees. Budget a seed by balance, not by fee.
