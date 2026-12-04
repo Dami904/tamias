@@ -12,6 +12,7 @@
 #        bash scripts/live-seed.sh pays <id>        # only the agent's in-policy payments
 #        bash scripts/live-seed.sh topup <ugnot>    # agent key -> owner key, testnet GNOT
 #        bash scripts/live-seed.sh approve <id> <op> # owner approves a held payment
+#        bash scripts/live-seed.sh expiry <id> <unix> # owner moves the job's expiry (0: never)
 #
 # Note: each write also locks a storage deposit on Onyx, so the owner spends far
 # more than the 0.04 GNOT fee per call (about 1.5 GNOT for open + agent + payee
@@ -70,6 +71,9 @@ case "${1:-check}" in
   approve) # approve <jobId> <op>: the owner approves the agent's held payment
     call "Approve job $2 op $3" owner Approve "" "$2" "$AGENT" "$3"
     echo "=== Solvency"; gnokey query vm/qeval -data "$P.Solvency()" -remote "$R" 2>&1 | tail -1; exit ;;
+  expiry) # expiry <jobId> <unix>: the owner moves when the job stops paying (does not void held payments)
+    call "SetExpiry job $2 to $3" owner SetExpiry "" "$2" "$3"
+    echo "=== ExpiresAt now"; gnokey query vm/qeval -data "$P.func() int64 { return getJob($2).ExpiresAt }()" -remote "$R" 2>&1 | sed -n 's/^data: //p'; exit ;;
   run) ;;
   *) echo "(check only; pass 'run' to send)"; exit 0 ;;
 esac

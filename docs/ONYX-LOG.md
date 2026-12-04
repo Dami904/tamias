@@ -83,3 +83,16 @@ minus the call's 40,000 fee. Notes:
   faucet), Tavern Shop `g1dsg6…4cq`.
 
 Page: <https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4:job/1>
+
+## v5 job 2: expiry moved (Dec 4 2026)
+
+`scripts/live-seed.sh expiry 2 1803859200`, signed by the owner. Job 2 was due to stop paying on Dec 18 2026 (unix
+1797597215), the day the hackathon closes; it now pays until Mar 1 2027, so the demo job and the lab keep working
+during judging.
+
+| Call | Tx hash |
+|---|---|
+| `SetExpiry(2, 1803859200)` | `sJBFNQcQ4qnb796Ahm+BBc3gdlmSMMgmBuSg2dgFVFA=` |
+
+Read back: `getJob(2).ExpiresAt` = `(1803859200 int64)`. `SetExpiry` does not bump the policy version, so the payment
+held for approval (op `mr49-1796387614-6`, 1.2 GNOT) stays valid.
