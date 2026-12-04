@@ -135,6 +135,16 @@ export class Tamias {
     return pages.filter((j): j is Job => j !== null);
   }
 
+  /**
+   * Payments waiting for approval in the jobs this wallet owns. Approvals are
+   * personal: with no wallet there is nothing to approve, and nothing is read.
+   */
+  async held(owner: string | null): Promise<FeedItem[]> {
+    if (!owner) return [];
+    const jobs = await this.visibleJobs(owner, 0);
+    return this.feed(jobs).filter((d) => d.outcome === "held");
+  }
+
   /** The latest decisions across jobs, newest job first. */
   feed(jobs: Job[]): FeedItem[] {
     return jobs.flatMap((j) => j.decisions.map((d) => ({ ...d, jobId: j.id })));

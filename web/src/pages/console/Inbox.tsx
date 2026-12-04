@@ -13,11 +13,27 @@ export function Inbox() {
     <Shell
       tab="inbox"
       title="Approver inbox"
-      chips={state.status === "ok" && <span className="tag-box">{state.data.held.length} PENDING</span>}
+      chips={
+        state.status === "ok" &&
+        w.address && <span className="tag-box">{state.data.held.length} PENDING</span>
+      }
     >
       {state.status === "loading" && <Skeleton lines={5} />}
       {state.status === "error" && <ErrorBox error={state.error} retry={retry} />}
+      {state.status === "ok" && !w.address && (
+        <div className="box empty-box">
+          <p className="empty-big">Your approvals.</p>
+          <p>
+            Payments that wait for you appear here: the ones in jobs your address owns. Connect Adena to see
+            them. Nobody else's approvals are shown.
+          </p>
+          <button type="button" className="btn btn-ink" onClick={() => void w.connect()}>
+            Connect Adena
+          </button>
+        </div>
+      )}
       {state.status === "ok" &&
+        w.address &&
         (state.data.held.length === 0 ? (
           <div className="box empty-box">
             <p className="empty-big">Inbox zero.</p>

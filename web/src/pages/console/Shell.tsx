@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { tamias } from "../../chain/tamias";
-import { CHAIN_ID, DEMO_JOB, realmVersion } from "../../config";
+import { CHAIN_ID, realmVersion } from "../../config";
 import { Guilloche } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
@@ -9,10 +9,9 @@ import { useWallet } from "../../ui/wallet";
 
 type Tab = "desk" | "inbox" | "new" | "verify" | "agent" | "job";
 
-/** Held decisions across the jobs this visitor may see, for the Inbox badge and page. */
+/** Held payments in the connected wallet's own jobs, for the Inbox badge and page. */
 export async function loadHeld(owner: string | null) {
-  const jobs = await tamias.visibleJobs(owner, DEMO_JOB);
-  return { jobs, held: tamias.feed(jobs).filter((d) => d.outcome === "held") };
+  return { held: await tamias.held(owner) };
 }
 
 function Clock() {

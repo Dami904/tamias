@@ -341,3 +341,30 @@ describe("whose jobs are read", () => {
     expect(r.paths).toEqual([]);
   });
 });
+
+describe("approvals are personal", () => {
+  it("without a wallet, nothing is read and nothing waits", async () => {
+    const paths: string[] = [];
+    const impl = (async (_u: unknown, init?: RequestInit) => {
+      paths.push(atob(JSON.parse(String(init?.body)).params.data));
+      return ok(fx("job1"))();
+    }) as typeof fetch;
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: impl }), "gno.land/r/x/tamias/v5");
+    expect(await t.held(null)).toEqual([]);
+    expect(paths).toEqual([]);
+  });
+
+  it("with a wallet, lists held payments only in jobs it owns", async () => {
+    const paths: string[] = [];
+    const impl = (async (_u: unknown, init?: RequestInit) => {
+      const path = atob(JSON.parse(String(init?.body)).params.data).split(":")[1] ?? "";
+      paths.push(path);
+      if (path.startsWith("owner/")) return ok(fx("owner"))();
+      return ok(path.includes("/pay/") ? fx("pay6") : fx("job1"))();
+    }) as typeof fetch;
+    const t = new Tamias(new Rpc({ url: "http://x", fetchImpl: impl }), "gno.land/r/x/tamias/v5");
+    const held = await t.held("g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j");
+    expect(held.every((d) => d.outcome === "held")).toBe(true);
+    expect(paths[0]).toBe("owner/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j");
+  });
+});

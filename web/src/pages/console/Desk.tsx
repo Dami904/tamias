@@ -19,7 +19,7 @@ async function load(owner: string | null): Promise<Data> {
 }
 
 /** The opening sentence, Hollis-style: what is true right now, in words. */
-function narrative({ home, jobs }: Data) {
+function narrative({ home, jobs }: Data, mine: boolean) {
   const solvent = home.balance >= home.owed;
   const feed = tamias.feed(jobs);
   const lastRefusal = feed.find((d) => d.outcome === "refused");
@@ -28,7 +28,9 @@ function narrative({ home, jobs }: Data) {
     <>
       {solvent ? "The realm is solvent: " : "Attention: the realm is short. "}
       it holds <b>{gnot(home.balance)} GNOT</b> against <b>{gnot(home.owed)}</b> owed to jobs.{" "}
-      {held > 0 ? (
+      {held > 0 && !mine ? (
+        `The demo job has ${held} payment${held > 1 ? "s" : ""} waiting for its owner. `
+      ) : held > 0 ? (
         <a className="hot" href={href.inbox()}>
           {held} payment{held > 1 ? "s wait" : " waits"} for approval.
         </a>
@@ -105,7 +107,7 @@ function DeskBody({ d }: { d: Data }) {
   return (
     <>
       <Scope address={w.address} count={jobs.length} connect={() => void w.connect()} />
-      <p className="narrative">{narrative(d)}</p>
+      <p className="narrative">{narrative(d, w.address !== null)}</p>
       <section className="kpis">
         <article className="box kpi kpi-ink">
           <span className="label">Held by the realm</span>
