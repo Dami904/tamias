@@ -23,7 +23,7 @@ R="${ONYX_RPC:-https://rpc.onyx.testnets.gno.land:443}"; C=onyx-1
 OWNER=g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j
 AGENT=g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka
 SELLER=g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq
-P="gno.land/r/$OWNER/tamias/v3"
+P="gno.land/r/$OWNER/tamias/v4"
 RUN="mr49-$(date -u +%s)" # fresh op ids per run
 FUND=2900000
 

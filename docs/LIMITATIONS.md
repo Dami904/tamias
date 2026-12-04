@@ -64,7 +64,17 @@ Every payment and every refusal, with its memo, amount, payee and reason, can be
 **Refusals of strangers and revoked agents are events only.**
 A caller that is not an agent of the job, or whose agent (or an agent above it) was revoked, is refused, but nothing
 is stored for it, so it cannot grow a job's state. Its refusal shows up only in the transaction's events, not on the
-job's page.
+job's page. The same goes for refusals past an agent tree's budget: each owner-added agent's tree (it and its
+helpers) may store 100 refusals; after that its refusals are events only, so one agent cannot fill the job's history.
+
+**Compacted receipts are tested in one transaction only.**
+A shrunk record is stored as a struct value (`opReceipt`) in the same tree as live sequence numbers. Replays and
+`Receipt` on compacted ops pass in the test suite, which runs in one transaction; no job on Onyx has yet made the
+101 decisions needed to compact one, so loading a compacted receipt in a later transaction is not yet observed live.
+
+**Full records can sit above 100 after many holds are decided at once.**
+Compaction shrinks one record per new decision. If many held payments (at most 64) are decided together, the job
+keeps up to that many extra full records until later decisions catch up. This costs storage, not funds.
 
 **A job stores at most 10,000 decisions; older ones shrink to receipts.**
 A job keeps full records (memo, category, limit and what was left, block, time, approver) for its latest 100

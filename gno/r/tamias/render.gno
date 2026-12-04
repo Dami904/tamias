@@ -41,7 +41,7 @@ func Render(path string) string {
 			}
 		}
 	}
-	return "# Not found\n\n[Back to Tamias](/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3)\n"
+	return "# Not found\n\n[Back to Tamias](/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4)\n"
 }
 
 func jobFromStr(s string) *Job {

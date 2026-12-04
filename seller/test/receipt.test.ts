@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fetchReceipt, parseReceipt, qevalExpr } from "../src/receipt.js";
 
-const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3";
+const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4";
 const AGENT = "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
 const SHOP = "g1dsg60fntr3zjlqt44x8ua0rtzcaxyypjsal4cq";
 const q = { realm: REALM, job: "1", agent: AGENT, op: "shop-joke-abc" };

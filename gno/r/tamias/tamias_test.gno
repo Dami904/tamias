@@ -12,7 +12,7 @@ import (
 	"gno.land/p/nt/testutils/v0"
 )
 
-const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v3"
+const pkgPath = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4"
 
 var (
 	self     = chain.PackageAddress(pkgPath)
