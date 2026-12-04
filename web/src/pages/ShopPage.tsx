@@ -14,13 +14,13 @@ import {
 import { tamias } from "../chain/tamias";
 import { CHAIN_ID, CHAIN_NAME, DEMO_JOB, REALM, RPC_URL, SHOP_URL } from "../config";
 import { log } from "../log";
+import { PublicPage } from "../ui/PublicPage";
 import { Stamp } from "../ui/art";
 import { Addr, StateStamp } from "../ui/bits";
 import { errorText, gnot } from "../ui/format";
 import { useLoad } from "../ui/hooks";
 import { href } from "../ui/route";
 import { useWallet } from "../ui/wallet";
-import { Shell } from "./console/Shell";
 
 const store = () => pendingStore(window.localStorage, REALM);
 
@@ -31,12 +31,18 @@ export function ShopPage() {
   const [, setDropped] = useState(0);
 
   return (
-    <Shell tab="shop" title="Tavern Shop">
-      <p className="narrative">
-        A demo seller for agents. Pay for an item through your Tamias job; the shop hands it over only after
-        it reads <code>PAID</code> on {CHAIN_NAME}. Over your agent's limit, the realm refuses and the item
-        stays locked.
-      </p>
+    <PublicPage
+      eyebrow="Tavern Shop, a demo seller for agents"
+      title="Nothing leaves the shelf"
+      accent="until it's paid."
+      lead={
+        <>
+          Pay for an item through your Tamias job; the shop hands it over only after it reads{" "}
+          <code>PAID</code> on {CHAIN_NAME}. Over your agent's limit, the realm refuses and the item stays
+          locked.
+        </>
+      }
+    >
       {!SHOP_URL ? (
         <div className="box empty-box">
           <p className="empty-big">No shop here.</p>
@@ -97,7 +103,7 @@ export function ShopPage() {
           this shop, including the one the realm refused.
         </p>
       </div>
-    </Shell>
+    </PublicPage>
   );
 }
 
@@ -308,6 +314,19 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
           </button>
         )}
       </div>
+      {w.error && (
+        <p className="side-err">
+          {w.error}
+          {w.error.includes("isn't installed") && (
+            <>
+              {" "}
+              <a href="https://www.adena.app" target="_blank" rel="noreferrer">
+                Get Adena ↗
+              </a>
+            </>
+          )}
+        </p>
+      )}
       <details className="shop-cli">
         <summary>Pay from a terminal instead</summary>
         <pre>

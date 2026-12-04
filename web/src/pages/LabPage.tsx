@@ -109,13 +109,18 @@ export function LabPage() {
   );
 
   return (
-    <PublicPage title="Try to break it">
-      <p className="narrative">
-        Pick an attack on the demo job, or write your own.{" "}
-        {CHAIN_NAME.charAt(0).toUpperCase() + CHAIN_NAME.slice(1)} answers right now with the same twelve
-        checks <code>Pay</code> runs, on the job's live state. Nothing is signed and nothing moves: these are
-        two read-only queries.
-      </p>
+    <PublicPage
+      eyebrow="Security lab, on the live demo job"
+      title="Try to"
+      accent="break it."
+      lead={
+        <>
+          Pick an attack, or write your own. {CHAIN_NAME.charAt(0).toUpperCase() + CHAIN_NAME.slice(1)}{" "}
+          answers right now with the same twelve checks <code>Pay</code> runs, on the job's live state.
+          Nothing is signed and nothing moves: these are two read-only queries.
+        </>
+      }
+    >
       <ul className="lab-attacks">
         {ATTACKS.map((a) => (
           <li key={a.name}>

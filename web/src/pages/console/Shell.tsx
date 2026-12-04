@@ -7,7 +7,7 @@ import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
 import { useWallet } from "../../ui/wallet";
 
-type Tab = "desk" | "inbox" | "new" | "verify" | "shop" | "agent" | "job";
+type Tab = "desk" | "inbox" | "new" | "verify" | "agent" | "job";
 
 /** Held payments in the connected wallet's own jobs, for the Inbox badge and page. */
 export async function loadHeld(owner: string | null) {
@@ -20,7 +20,6 @@ const ICONS = {
   inbox: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5",
   new: "M12 5v14M5 12h14",
   verify: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM8.5 12l2.5 2.5 4.5-5",
-  shop: "M5 9h14l-1 11H6zM9 9V6a3 3 0 0 1 6 0v3",
 } as const;
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -68,9 +67,6 @@ export function Shell({
           </a>
           <a className={tab === "verify" ? "on" : ""} href={href.verify()}>
             <Icon name="verify" /> Verify
-          </a>
-          <a className={tab === "shop" ? "on" : ""} href={href.shop()}>
-            <Icon name="shop" /> Shop
           </a>
         </nav>
         <div className="side-wallet">
@@ -121,7 +117,7 @@ export function Shell({
   );
 }
 
-function TxBar() {
+export function TxBar() {
   const { tx, clearTx } = useWallet();
   if (tx.status === "idle") return null;
   return (
