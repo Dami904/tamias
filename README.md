@@ -1,10 +1,12 @@
+<p align="center"><img src="web/public/tamias-mark.svg" alt="Tamias logo: a treasury pillar on a green seal" width="120"></p>
+
 <h1 align="center">Tamias</h1>
 
 <p align="center"><b>The treasurer your AI agents answer to, on Gno.land.</b></p>
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 161 passing" src="https://img.shields.io/badge/tests-161%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 163 passing" src="https://img.shields.io/badge/tests-163%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
@@ -37,7 +39,7 @@ free plan, so the first request after it has been idle takes about a minute.
 
 | | |
 |---|---|
-| Tests | **161 passing**: 64 Gno (50 unit + 14 filetests), 97 TypeScript |
+| Tests | **163 passing**: 64 Gno (50 unit + 14 filetests), 99 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
 | Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent buying from the hosted shop (v4, v5); an MCP agent via gnomcp (v3) |
@@ -256,8 +258,8 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
 | [seller/test](seller/test) | 42 | 402 offers, claim tokens, receipt parsing; an unreadable receipt is "unavailable", never "unpaid" |
 | [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
-| [web/test](web/test) | 42 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, decision times |
-| **Total** | **161** | |
+| [web/test](web/test) | 44 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, decision times, a wallet sees only its own jobs and approvals |
+| **Total** | **163** | |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
