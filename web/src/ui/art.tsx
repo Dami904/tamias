@@ -33,7 +33,7 @@ export function Guilloche({
   );
 }
 
-/** The Tamias mark: a striped chipmunk holding a coin, on the green seal (public/tamias-mark.svg). */
+/** The Tamias mark: a treasury pillar (a striped T) on the green seal (public/tamias-mark.svg). */
 export function Mark({ className = "", label }: { className?: string; label?: string }) {
   return (
     <img

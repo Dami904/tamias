@@ -124,7 +124,7 @@ function Hero({ live }: { live: Live | null }) {
       <figure className="hero-plate">
         <div className="plate">
           <Guilloche className="plate-seal" />
-          <Mark className="plate-chip" label="Tamias, a striped chipmunk holding a coin" />
+          <Mark className="plate-chip" label="Tamias, a treasury pillar on the green seal" />
           <span className="plate-corner tl">XII</span>
           <span className="plate-corner tr">XII</span>
           <span className="plate-corner bl">GNOT</span>
@@ -140,7 +140,7 @@ function Hero({ live }: { live: Live | null }) {
             </text>
           </svg>
         </div>
-        <figcaption>Plate I. The treasurer, with the coin it will not spend without asking.</figcaption>
+        <figcaption>Plate I. The treasury, which pays only what every rule allows.</figcaption>
       </figure>
       <p className="hero-lede">
         A Gno.land realm that holds a job's GNOT and pays AI agents only inside the rules its owner set.
