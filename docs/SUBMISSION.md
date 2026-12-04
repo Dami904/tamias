@@ -14,7 +14,7 @@ owner's rules, and writes down every "no".
 ## Links
 
 - Repo: https://github.com/Dami904/tamias
-- Live realm (Onyx): https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4
+- Live realm (Onyx): https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5
 - Live proof, every scene with its tx hash: https://github.com/Dami904/tamias/blob/main/docs/ONYX-LOG.md
 - Web app: https://tamias-gno.vercel.app
 - Tavern Shop (demo seller): https://tamias-tavern-shop.onrender.com/catalog
@@ -34,10 +34,11 @@ Tamias is that step, as a Gno realm. An owner opens a job, funds it with GNOT an
 
 When an agent asks to pay, the realm runs twelve checks in a fixed order, at that moment, on-chain. The coins move
 only if every check passes. Otherwise the refusal is stored with the rule that failed, the limit, and what was left
-under it. The job's page is its own audit log, rendered by gnoweb. An op id pays at most once. When the owner closes
+under it. The job's page is its own audit log, rendered by gnoweb. Each owner sees only their own jobs: the realm's
+home page lists none, and the web app shows a wallet only the jobs it owns. An op id pays at most once. When the owner closes
 a job, the unspent GNOT comes back.
 
-On Onyx today (v4):
+On Onyx today (v5):
 - **Job 1** ran every demo scene as real transactions (14 hashes in ONYX-LOG):
   - a payment, and a replay that moved nothing
   - a helper refused for exceeding its carved limit, while the job still had room
@@ -45,7 +46,7 @@ On Onyx today (v4):
   - a stranger refused
   - pause, then close with refund
 - **Job 2** is a realistic job:
-  - a Gemini-driven agent bought from the Tavern Shop, a demo seller that serves only after reading the paid receipt in the realm
+  - a Gemini-driven agent bought from the Tavern Shop, a demo seller hosted on Render that serves only after reading the paid receipt in the realm
   - the realm refused its third buy, and the agent reported the refusal instead of retrying
 
 ## The Gno parts
@@ -59,7 +60,7 @@ On Onyx today (v4):
 
 ## Engineering
 
-- 153 tests: 63 Gno (unit tests and filetests that pin events, gas and storage) and 90 TypeScript.
+- 161 tests: 64 Gno (unit tests and filetests that pin events, gas and storage) and 97 TypeScript.
 - CI runs `gno fmt`, `gno lint`, `gno test` and pnpm lint, typecheck, test and build on every push.
 - Every guard that prevents fund loss has a test that fails if the guard is deleted. A pre-deploy audit deleted five
   of them one at a time and the suite caught each one.

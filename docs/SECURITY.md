@@ -1,7 +1,7 @@
 # Security review
 
-What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v4` (deployed at height
-1616846, Dec 4 2026; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
+What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5` (deployed at height
+1619357, Dec 4 2026; v5 is v4 plus a home page that lists no jobs and an `owner/<address>` page; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
 `.../p/.../tamias/policy/v2`, checked against Gno's own review checklist for realms
 ([`docs/resources/gno-ai-contract-review.md`](https://github.com/gnolang/gno/blob/v1.8.0/docs/resources/gno-ai-contract-review.md),
 v1.8.0, the release Onyx runs), and the attack list from [PLAN.md](../PLAN.md) section 8. Who is trusted and what each

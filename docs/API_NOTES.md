@@ -252,3 +252,19 @@ The Tavern Shop then ran locally on v4, and the operator ran with Gemini (`TAMIA
 - The rumour was PAID and served (250000).
 - The report (600000) was refused by the realm with `AGENT_LIMIT_EXCEEDED`: 1.8 used plus 1.2 held plus 0.6 is more than 3.5.
 - Spent this run: 350000. The model reported the refusal instead of retrying.
+
+## v5 deploy (Dec 4 2026): private home page
+
+The change: the realm's home page shows totals only, and a new `owner/<address>` page lists one owner's jobs from a
+per-owner index. That index adds 1,276 bytes of storage to each `OpenJob`, and the pinned filetests changed from
+20,347 to 21,623 (Pay) and from 20,519 to 21,791 (Approve).
+
+`deploy-onyx.sh realm` landed at height 1619357 (tx `ZiD8y/1K1iD7uDkyLXvHjYxROUcGCrvcYLrD0+iFxjQ=`). It was `inert` for
+about 45 s, then live.
+
+Live proof run 2 (14 steps) gave the same results as on v4; see `docs/ONYX-LOG.md`. Job 2 was seeded the same way
+(op `mr49-1796387614-6` is held for the owner) and topped up with 1 GNOT.
+
+The Render shop was switched to v5 by `scripts/deploy-render.mjs`, which sets `TAMIAS_REALM` and then redeploys. The
+Gemini operator then bought from it: joke PAID and served, rumour PAID and served, report refused
+(`AGENT_LIMIT_EXCEEDED`).

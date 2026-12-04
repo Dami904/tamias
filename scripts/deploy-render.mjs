@@ -39,7 +39,8 @@ console.log(`workspace: ${owner.name}`);
 const found = (await api("GET", `/services?name=${NAME}&limit=20`)).map((x) => x.service);
 let svc = found.find((s) => s.name === NAME);
 if (svc) {
-  console.log(`service exists: ${svc.id}; triggering a deploy`);
+  console.log(`service exists: ${svc.id}; setting the realm and triggering a deploy`);
+  await api("PUT", `/services/${svc.id}/env-vars/TAMIAS_REALM`, { value: REALM });
   await api("POST", `/services/${svc.id}/deploys`, { clearCache: "do_not_clear" });
 } else {
   const created = await api("POST", "/services", {

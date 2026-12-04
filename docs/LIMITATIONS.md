@@ -57,9 +57,12 @@ and no function can recover them.
 
 ## Records and privacy
 
-**Everything is public.**
-Every payment and every refusal, with its memo, amount, payee and reason, can be read by anyone through `Render` and
-`Receipt`. Do not put private data in memos or labels.
+**Private from browsing, not from the chain.**
+Since v5 the realm's home page lists no jobs, and the web app shows a wallet only the jobs it owns (without a wallet,
+only the project's demo job). But every payment and every refusal, with its memo, amount, payee and reason, can still
+be read by anyone who asks for a job's page or `Receipt`: Onyx is a public chain, and job numbers count up from 1.
+Titles, labels and memos are optional; leave them blank or use a reference instead of private text. Hiding amounts
+and payees would need encryption or zero-knowledge proofs.
 
 **Refusals of strangers and revoked agents are events only.**
 A caller that is not an agent of the job, or whose agent (or an agent above it) was revoked, is refused, but nothing
