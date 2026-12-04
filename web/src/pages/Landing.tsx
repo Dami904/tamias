@@ -5,7 +5,7 @@ import { tamias } from "../chain/tamias";
 import { DEMO_JOB, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
 import { Guilloche, Mark } from "../ui/art";
-import { Folio, Gnot, Num, Skeleton } from "../ui/bits";
+import { Eyebrow, Gnot, Num, Skeleton } from "../ui/bits";
 import { gnot } from "../ui/format";
 import { useLoad, useReducedMotion, useReveal, useScrollProgress } from "../ui/hooks";
 import { href } from "../ui/route";
@@ -125,10 +125,6 @@ function Hero({ live }: { live: Live | null }) {
         <div className="plate">
           <Guilloche className="plate-seal" />
           <Mark className="plate-chip" label="Tamias, a treasury pillar on the green seal" />
-          <span className="plate-corner tl">XII</span>
-          <span className="plate-corner tr">XII</span>
-          <span className="plate-corner bl">GNOT</span>
-          <span className="plate-corner br">GNOT</span>
           <svg className="plate-ring" viewBox="0 0 400 400" aria-hidden="true">
             <defs>
               <path id="ring" d="M200 200m-168 0a168 168 0 1 1 336 0a168 168 0 1 1 -336 0" />
@@ -140,7 +136,6 @@ function Hero({ live }: { live: Live | null }) {
             </text>
           </svg>
         </div>
-        <figcaption>Plate I. The treasury, which pays only what every rule allows.</figcaption>
       </figure>
       <p className="hero-lede">
         A Gno.land realm that holds a job's GNOT and pays AI agents only inside the rules its owner set.
@@ -183,7 +178,7 @@ function Manifesto() {
   return (
     <section className="manifesto" ref={ref}>
       <div className="manifesto-pin">
-        <Folio n="01">Why it exists</Folio>
+        <Eyebrow>Why it exists</Eyebrow>
         <p className="manifesto-text">
           {words.map((w, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
@@ -206,7 +201,7 @@ function TwelveQuestions() {
     <section className={`questions${reduced ? " is-static" : ""}`} id="questions" ref={ref}>
       <div className="questions-pin">
         <header className="questions-head">
-          <Folio n="02">How it decides</Folio>
+          <Eyebrow>How it works</Eyebrow>
           <h2>
             Twelve questions.
             <br />
@@ -249,7 +244,7 @@ function Exhibit({ live, failed }: { live: Live | null; failed: boolean }) {
   return (
     <section className="exhibit" id="exhibit">
       <div className="exhibit-copy" data-reveal>
-        <Folio n="03">Exhibit A</Folio>
+        <Eyebrow>A real refusal, on-chain</Eyebrow>
         <h2>
           A real refusal,
           <br />
@@ -310,9 +305,11 @@ function Contents() {
   return (
     <section className="contents">
       <div className="contents-head" data-reveal>
-        <Folio n="04">What the owner controls</Folio>
+        <Eyebrow>What the owner controls</Eyebrow>
         <h2>
-          Contents <span className="bullet">·</span> <em>the rules</em>
+          Eight rules.
+          <br />
+          <em>Set by the owner, not the agent.</em>
         </h2>
         <p>
           Set once by the owner. The agent can't change any of them, can't talk its way past them, and can't
@@ -325,7 +322,7 @@ function Contents() {
             <span className="toc-n num">{String(i + 1).padStart(2, "0")}</span>
             <span className="toc-t">{t}</span>
             <span className="toc-dots" aria-hidden="true" />
-            <code className="toc-p">§ {fn}</code>
+            <code className="toc-p">{fn}</code>
             <p className="toc-d">{d}</p>
           </li>
         ))}
@@ -418,10 +415,9 @@ export function SiteFooter() {
           <span>gnomcp</span>
         </div>
       </div>
-      <p className="foot-giant" aria-hidden="true">
-        TAMIAS
+      <p className="foot-fine">
+        Runs on the Onyx testnet with test GNOT. Nothing is signed until you approve it in Adena.
       </p>
-      <p className="foot-fine">Testnet only. Not financial advice. Read-only until you connect a wallet.</p>
     </footer>
   );
 }

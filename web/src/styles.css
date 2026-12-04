@@ -216,24 +216,11 @@ em {
   overflow-x: clip;
 }
 
-.folio {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font: italic 400 16px / 1 var(--serif);
-  color: var(--muted);
-}
-
-.folio i {
-  width: 28px;
-  height: 1.5px;
-  background: var(--red);
-}
-
-.folio span:first-child {
-  font: 600 11px / 1 var(--mono);
-  letter-spacing: 0.14em;
+.eyebrow {
+  font: 600 12px / 1 var(--mono);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--green);
 }
 
 /* header */
@@ -439,43 +426,6 @@ em {
   width: 52%;
 }
 
-.plate-corner {
-  position: absolute;
-  z-index: 1;
-  font: italic 400 26px / 1 var(--serif);
-}
-
-.tl {
-  top: 22px;
-  left: 26px;
-}
-
-.tr {
-  top: 22px;
-  right: 26px;
-}
-
-.bl,
-.br {
-  bottom: 24px;
-  font: 700 11px / 1 var(--mono);
-  letter-spacing: 0.2em;
-}
-
-.bl {
-  left: 26px;
-}
-
-.br {
-  right: 26px;
-}
-
-.hero-plate figcaption {
-  margin-top: 10px;
-  font: italic 400 16px / 1.3 var(--serif);
-  color: var(--muted);
-}
-
 /* engraving */
 
 .hero-lede {
@@ -570,8 +520,8 @@ em {
   margin: 0 auto;
 }
 
-.manifesto .folio {
-  color: #8f8a7e;
+.manifesto .eyebrow {
+  color: var(--mint-2);
 }
 
 .manifesto-text {
@@ -619,7 +569,7 @@ em {
   padding: 0 6vw 28px;
 }
 
-.questions-head .folio {
+.questions-head .eyebrow {
   grid-column: 1 / -1;
   color: var(--mint-ink);
 }
@@ -827,10 +777,6 @@ em {
   max-width: 60ch;
   font-size: 18px;
   color: var(--ink-2);
-}
-
-.bullet {
-  color: var(--red);
 }
 
 .toc {
@@ -1049,17 +995,10 @@ em {
   color: var(--ink);
 }
 
-.foot-giant {
-  font: 900 clamp(64px, 19.5vw, 340px) / 0.8 var(--display);
-  letter-spacing: -0.04em;
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--ink);
-  text-align: center;
-  margin: 56px 0 18px;
-  user-select: none;
-}
-
 .foot-fine {
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line, rgba(18, 18, 16, 0.15));
   text-align: center;
   font: 500 12px / 1.5 var(--mono);
   letter-spacing: 0.08em;
@@ -1425,9 +1364,15 @@ em {
   background: var(--amber);
 }
 
-.side-nav a span {
-  width: 18px;
-  text-align: center;
+.side-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .count {
@@ -1502,14 +1447,6 @@ em {
   font: 800 clamp(28px, 3.4vw, 44px) / 1 var(--display);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
-}
-
-.clock {
-  display: block;
-  margin-top: 8px;
-  font: 500 12px / 1 var(--mono);
-  letter-spacing: 0.1em;
-  color: var(--ink-2);
 }
 
 .main-chips,

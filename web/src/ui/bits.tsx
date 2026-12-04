@@ -117,13 +117,7 @@ export function ErrorBox({ error, retry }: { error: string; retry?: () => void }
   );
 }
 
-/** Folio-style running head: "Ledger · Entry 03 — The twelve questions". */
-export function Folio({ n, children }: { n: string; children: ReactNode }) {
-  return (
-    <p className="folio">
-      <span>Tamias ledger · Entry {n}</span>
-      <i />
-      <span>{children}</span>
-    </p>
-  );
+/** A short label above a section heading. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="eyebrow">{children}</p>;
 }

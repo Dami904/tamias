@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { tamias } from "../../chain/tamias";
 import { CHAIN_ID, realmVersion } from "../../config";
 import { Mark } from "../../ui/art";
@@ -14,24 +14,19 @@ export async function loadHeld(owner: string | null) {
   return { held: await tamias.held(owner) };
 }
 
-function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const d = now.toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  const t = now.toLocaleTimeString("en-GB", { timeZone: "UTC" });
+/** Line icons for the sidebar, drawn on a 24px grid. */
+const ICONS = {
+  desk: "M4 5h16v14H4zM4 10h16M10 10v9",
+  inbox: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2h4l1-2h5",
+  new: "M12 5v14M5 12h14",
+  verify: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM8.5 12l2.5 2.5 4.5-5",
+} as const;
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
-    <span className="clock">
-      {d.toUpperCase()} · {t} UTC
-    </span>
+    <svg className="side-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
   );
 }
 
@@ -54,22 +49,22 @@ export function Shell({
           </span>
           <span>
             <b>TAMIAS</b>
-            <small>{realmVersion() || "live"} · LEDGER</small>
+            <small>Onyx testnet · {realmVersion() || "live"}</small>
           </span>
         </a>
         <p className="side-label">Workspace</p>
         <nav className="side-nav">
           <a className={tab === "desk" || tab === "job" ? "on" : ""} href={href.desk()}>
-            <span>▤</span> Desk
+            <Icon name="desk" /> Desk
           </a>
           <a className={`${tab === "inbox" ? "on" : ""}${n ? " warn" : ""}`} href={href.inbox()}>
-            <span>◷</span> Approvals {n ? <b className="count">{n}</b> : null}
+            <Icon name="inbox" /> Approvals {n ? <b className="count">{n}</b> : null}
           </a>
           <a className={tab === "new" ? "on" : ""} href={href.newJob()}>
-            <span>＋</span> New job
+            <Icon name="new" /> New job
           </a>
           <a className={tab === "verify" ? "on" : ""} href={href.verify()}>
-            <span>✓</span> Verify
+            <Icon name="verify" /> Verify
           </a>
         </nav>
         <div className="side-wallet">
@@ -109,7 +104,6 @@ export function Shell({
         <header className="main-head">
           <div>
             <h1>{title}</h1>
-            <Clock />
           </div>
           {chips && <div className="main-chips">{chips}</div>}
           {actions && <div className="main-actions">{actions}</div>}
