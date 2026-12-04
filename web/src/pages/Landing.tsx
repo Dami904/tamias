@@ -4,7 +4,7 @@ import type { Decision, Home, Job } from "../chain/pages";
 import { tamias } from "../chain/tamias";
 import { DEMO_JOB, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
-import { Chipmunk, Guilloche } from "../ui/art";
+import { Guilloche, Mark } from "../ui/art";
 import { Folio, Gnot, Num, Skeleton } from "../ui/bits";
 import { gnot } from "../ui/format";
 import { useLoad, useReducedMotion, useReveal, useScrollProgress } from "../ui/hooks";
@@ -76,8 +76,7 @@ export function SiteHeader() {
     <header className="site-head">
       <a className="wordmark" href={href.landing()} aria-label="Tamias home">
         <span className="wordmark-seal">
-          <Guilloche size={64} rings={7} petals={9} />
-          <b>T</b>
+          <Mark />
         </span>
         TAMIAS
       </a>
@@ -125,7 +124,7 @@ function Hero({ live }: { live: Live | null }) {
       <figure className="hero-plate">
         <div className="plate">
           <Guilloche className="plate-seal" />
-          <Chipmunk className="plate-chip" />
+          <Mark className="plate-chip" label="Tamias, a striped chipmunk holding a coin" />
           <span className="plate-corner tl">XII</span>
           <span className="plate-corner tr">XII</span>
           <span className="plate-corner bl">GNOT</span>

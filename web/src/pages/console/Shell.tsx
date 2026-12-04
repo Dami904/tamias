@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { tamias } from "../../chain/tamias";
 import { CHAIN_ID, realmVersion } from "../../config";
-import { Guilloche } from "../../ui/art";
+import { Mark } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
@@ -50,7 +50,7 @@ export function Shell({
       <aside className="side">
         <a className="side-brand" href={href.landing()}>
           <span className="side-seal">
-            <Guilloche size={80} rings={8} petals={9} />
+            <Mark />
           </span>
           <span>
             <b>TAMIAS</b>
