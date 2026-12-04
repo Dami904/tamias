@@ -3,6 +3,7 @@ import { call, gasFor } from "../src/chain/adena";
 import { realmVersion } from "../src/config";
 import { gnot, share, stamp } from "../src/ui/format";
 import { href, parseRoute } from "../src/ui/route";
+import { ownedBy } from "../src/ui/scope";
 
 describe("routes", () => {
   it("reads every page", () => {
@@ -38,6 +39,21 @@ describe("routes", () => {
     expect(parseRoute(href.decision(2, 9))).toEqual({ name: "job", id: 2, seq: 9 });
     const v = href.verify({ job: "1", agent: "g1x", op: "smoke-1" });
     expect(parseRoute(v)).toEqual({ name: "verify", params: { job: "1", agent: "g1x", op: "smoke-1" } });
+  });
+});
+
+describe("whose jobs", () => {
+  const jobs = [
+    { id: 1, owner: "g1owner" },
+    { id: 2, owner: "g1someone" },
+    { id: 3, owner: "g1owner" },
+  ];
+  it("keeps only the connected wallet's jobs", () => {
+    expect(ownedBy(jobs, "g1owner").map((j) => j.id)).toEqual([1, 3]);
+    expect(ownedBy(jobs, "g1nobody")).toEqual([]);
+  });
+  it("keeps every job when no wallet is connected", () => {
+    expect(ownedBy(jobs, null)).toEqual(jobs);
   });
 });
 

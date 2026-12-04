@@ -1,10 +1,13 @@
-import type { Home, Job } from "../../chain/pages";
+import { useState } from "react";
+import { type Home, type Job, shortAddr } from "../../chain/pages";
 import { tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Chip, ErrorBox, Gnot, Meter, Num, Skeleton } from "../../ui/bits";
 import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
 import { href } from "../../ui/route";
+import { ownedBy } from "../../ui/scope";
+import { useWallet } from "../../ui/wallet";
 import { Shell } from "./Shell";
 
 interface Data {
@@ -67,13 +70,70 @@ export function Desk() {
   );
 }
 
+/** Says whose jobs are on screen: the public ledger, or the connected wallet's own. */
+function Scope({
+  address,
+  mine,
+  showAll,
+  setShowAll,
+  connect,
+}: {
+  address: string | null;
+  mine: number;
+  showAll: boolean;
+  setShowAll: (v: boolean) => void;
+  connect: () => void;
+}) {
+  if (!address) {
+    return (
+      <p className="scope">
+        <b>Public view.</b> Every job on the Tamias realm, read straight from the Onyx chain; reading needs no
+        wallet. The jobs here were opened by the project's own testnet keys for the live proof and the demo.{" "}
+        <button type="button" className="linklike" onClick={connect}>
+          Connect Adena
+        </button>{" "}
+        to see and run your own.
+      </p>
+    );
+  }
+  if (mine === 0) {
+    return (
+      <p className="scope">
+        <b>{shortAddr(address)} owns no jobs yet.</b> <a href={href.newJob()}>Open your first job</a>. Below
+        is every job on the realm, read-only.
+      </p>
+    );
+  }
+  return (
+    <p className="scope">
+      <b>{showAll ? "Every job on the realm" : `Your jobs (${mine})`}</b> · owner {shortAddr(address)} ·{" "}
+      <button type="button" className="linklike" onClick={() => setShowAll(!showAll)}>
+        {showAll ? "show only mine" : "show every job on the realm"}
+      </button>
+    </p>
+  );
+}
+
 function DeskBody({ d }: { d: Data }) {
-  const { home, jobs } = d;
+  const w = useWallet();
+  const [showAll, setShowAll] = useState(false);
+  const mine = ownedBy(d.jobs, w.address);
+  const home = d.home;
+  const jobs = w.address && mine.length > 0 && !showAll ? mine : d.jobs;
   const decisions = jobs.reduce((s, j) => s + (j.decisions[0]?.seq ?? 0), 0);
-  const refused = home.jobs.reduce((s, j) => s + j.refusals, 0);
-  const paid = home.jobs.reduce((s, j) => s + j.spent, 0n);
+  const shown = new Set(jobs.map((j) => j.id));
+  const rows = home.jobs.filter((j) => shown.has(j.id));
+  const refused = rows.reduce((s, j) => s + j.refusals, 0);
+  const paid = rows.reduce((s, j) => s + j.spent, 0n);
   return (
     <>
+      <Scope
+        address={w.address}
+        mine={w.address ? mine.length : 0}
+        showAll={showAll}
+        setShowAll={setShowAll}
+        connect={() => void w.connect()}
+      />
       <p className="narrative">{narrative(d)}</p>
       <section className="kpis">
         <article className="box kpi kpi-ink">
