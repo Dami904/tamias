@@ -123,11 +123,11 @@ export function NewJob() {
             <input value={f.winMins} onChange={set("winMins")} inputMode="numeric" />
           </label>
           <label>
-            Approvals
+            Ask me to approve
             <select value={f.mode} onChange={set("mode")}>
-              <option value="never">Never ask me</option>
-              <option value="above">Ask above a threshold</option>
-              <option value="always">Ask for every payment</option>
+              <option value="never">Never</option>
+              <option value="above">Above a threshold</option>
+              <option value="always">Every payment</option>
             </select>
           </label>
           {f.mode === "above" && (

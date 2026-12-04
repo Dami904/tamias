@@ -1340,6 +1340,7 @@ em {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-x: clip; /* the stamp's thump animation must not widen the page */
 }
 
 .main-head {
@@ -2449,15 +2450,18 @@ p.form-err {
    responsive
    ================================================================= */
 
-@media (max-width: 1180px) {
+@media (max-width: 1400px) {
   .panes {
     grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr);
   }
   .rail {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-column: 2;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     align-items: start;
   }
+}
+
+@media (max-width: 1180px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2504,6 +2508,9 @@ p.form-err {
   .panes,
   .newjob {
     grid-template-columns: 1fr;
+  }
+  .rail {
+    grid-column: auto;
   }
   .queue {
     position: static;
@@ -2580,4 +2587,49 @@ p.form-err {
     opacity: 1;
     transform: none;
   }
+}
+
+/* a receipt's total never breaks */
+
+.doc .big {
+  white-space: nowrap;
+}
+
+/* console: rounded corners */
+
+.console {
+  --r: 14px;
+  --r-sm: 10px;
+}
+
+.console :is(.box, .doc, .queue, .terminal, .decided, .errbox, .wallet-on, .tag-box, .mini, .scope) {
+  border-radius: var(--r);
+}
+
+.console
+  :is(
+    .side-nav a,
+    .btn,
+    .stampbtn,
+    .filters button,
+    .fundbox input,
+    .stepper li,
+    .rules li,
+    .doc-checks,
+    .narrative b,
+    .tab-tag,
+    .meter,
+    input,
+    select,
+    textarea
+  ) {
+  border-radius: var(--r-sm);
+}
+
+.console :is(.chip, .count, .stepper li .num) {
+  border-radius: 999px;
+}
+
+.console .side-seal .mark {
+  border-radius: 50%;
 }
