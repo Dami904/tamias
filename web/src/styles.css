@@ -2142,6 +2142,23 @@ a.box:hover {
   min-width: 0;
 }
 
+.qrow-who b {
+  font-weight: 700;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue .filters {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.queue .filters button {
+  padding: 7px 8px;
+}
+
 .qrow-who code {
   font-weight: 700;
   font-size: 13px;

@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { checkResults } from "../../chain/checks";
-import type { Decision, DecisionRow, Job } from "../../chain/pages";
+import { type Decision, type DecisionRow, type Job, shortAddr } from "../../chain/pages";
 import { ADDR_RE, tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Receipt } from "../../ui/Receipt";
@@ -119,6 +119,8 @@ export function JobDesk({ id, seq }: { id: number; seq: number | null }) {
 
 /** One line per decision: number and outcome, who, how much. The detail lives in the receipt. */
 function QueueCard({ job, d, on }: { job: Job; d: DecisionRow; on: boolean }) {
+  // The decision list carries a shortened address; the agent table has the owner's label for it.
+  const seat = job.agents.find((a) => a.address === d.agent || shortAddr(a.address) === d.agent);
   return (
     <a
       className={`qrow q-${d.outcome}${on ? " is-on" : ""}`}
@@ -127,7 +129,7 @@ function QueueCard({ job, d, on }: { job: Job; d: DecisionRow; on: boolean }) {
     >
       <span className="qrow-n num">№{String(d.seq).padStart(3, "0")}</span>
       <span className="qrow-who">
-        <code>{d.agent}</code>
+        {seat?.label ? <b>{seat.label}</b> : <code>{d.agent}</code>}
         <small>{d.outcome === "refused" && d.reason ? d.reason : OUTCOME_LABEL[d.outcome]}</small>
       </span>
       <span className="qrow-amt num">{gnot(d.amount)}</span>

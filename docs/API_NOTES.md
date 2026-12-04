@@ -82,6 +82,18 @@ The owner's balance rose by 1,260,000 (the refund minus the 40,000 fee). v1 `Sol
 After the run: spent 0.8 GNOT, held 0, `Solvency()` owed 2.2 GNOT and the job page rendered via `vm/qrender`.
 A paying call costs about 0.015 GNOT in fees at the floor price plus its storage deposit.
 
+## Seeded job 2, "Market research · week 49" (`scripts/live-seed.sh`, v3, Dec 4 2026)
+
+- `OpenJob` + `AddAgent` + `AddPayee` (+ a failed `Fund`) took the owner from 4,693,900 to 3,156,400 ugnot: about
+  1.5 GNOT, mostly storage deposit, not the 0.04 GNOT fees. Budget a seed by balance, not by fee.
+- `Fund` asking more than the balance (3.5 GNOT of 3.16) fails in the bank keeper before the realm runs; `-send` of
+  2,900,000 then succeeded (gas 7,082,826).
+- While the job was unfunded, every `Pay` was refused `JOB_UNDERFUNDED` and stored with that reason; nothing moved.
+- After funding: three in-policy payments `PAID` (0.4, 0.75, 0.3), 1.2 `PENDING_APPROVAL` (threshold 1), 2.0
+  `PER_TX_CAP_EXCEEDED` (cap 1.5), 0.1 to the owner's address `PAYEE_NOT_ALLOWED`. `Solvency()` 3,450,000.
+- The held op (`mr49-1796375075-6`) is left for the owner to approve or reject in the desk. The owner key ended with
+  216,400 ugnot, too little for an `Approve` (it writes); top it up first.
+
 ## Agent faucet
 
 `POST https://faucet-agent.onyx.testnets.gno.land/fund` with `{"address","chain_id":"onyx-1"}`: 50 GNOT, once per address per 24 h, no captcha.
