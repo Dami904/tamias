@@ -422,7 +422,8 @@ to `.claude/skills/tamias/` and run gnomcp with the `testnet` profile.
 - [gnomcp](https://docs.gno.land), Gno's MCP server.
 - [Gemini API](https://ai.google.dev) by Google, for the operator's model.
 - [Vitest](https://vitest.dev) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0),
-  [Biome](https://biomejs.dev) (MIT / Apache-2.0).
+  [Biome](https://biomejs.dev) (MIT / Apache-2.0), [React](https://react.dev) (MIT), [Vite](https://vite.dev) (MIT).
+- [Adena](https://www.adena.app), the Gno wallet the web app asks to sign owner actions.
 - The design follows [Bursar](https://github.com/Dami904/bursar), by the same author, rewritten from scratch for Gno;
   its review findings are cited in the code (`Bursar F-01` and so on).
 - Built with the help of an AI coding agent (Claude Code). The design, every on-chain run and every number here were
