@@ -2804,6 +2804,16 @@ p.form-err {
   justify-self: stretch;
 }
 
+.form.shop-form {
+  padding: 0;
+  grid-template-columns: 1fr;
+}
+
+.shop-form input {
+  min-width: 0;
+  width: 100%;
+}
+
 .shop-cli pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
