@@ -498,24 +498,17 @@ em {
   }
 }
 
-/* manifesto: lights word by word as you scroll */
+/* manifesto */
 
 .manifesto {
-  position: relative;
-  height: 230vh;
   background: var(--ink);
   color: var(--bone);
 }
 
-.manifesto-pin {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 40px;
-  padding: 0 clamp(16px, 6vw, 96px);
+.manifesto-inner {
+  display: grid;
+  gap: 28px;
+  padding: clamp(72px, 12vh, 140px) clamp(16px, 6vw, 96px);
   max-width: 1440px;
   margin: 0 auto;
 }
@@ -525,18 +518,13 @@ em {
 }
 
 .manifesto-text {
-  font: 400 clamp(34px, 5.2vw, 84px) / 1.04 var(--serif);
-  letter-spacing: -0.015em;
-  max-width: 18ch;
+  font: 400 clamp(28px, 3.4vw, 52px) / 1.15 var(--serif);
+  letter-spacing: -0.01em;
+  max-width: 30ch;
 }
 
-.manifesto-text span {
-  color: #3d3b35;
-  transition: color 0.25s ease;
-}
-
-.manifesto-text span.on {
-  color: var(--bone);
+.manifesto-text em {
+  color: var(--mint-2);
 }
 
 /* twelve questions: pinned, sideways */
@@ -829,80 +817,6 @@ em {
   max-width: 62ch;
   color: var(--ink-2);
 }
-
-/* tape */
-
-.tape {
-  overflow: hidden;
-  background: var(--ink);
-  border-block: var(--bw) solid var(--ink);
-  padding: 22px 0;
-}
-
-.tape-track {
-  display: flex;
-  gap: 18px;
-  width: max-content;
-  animation: tape 60s linear infinite;
-}
-
-.tape:hover .tape-track {
-  animation-play-state: paused;
-}
-
-.tape-set {
-  display: flex;
-  gap: 18px;
-}
-
-@keyframes tape {
-  to {
-    transform: translateX(calc(-50% - 9px));
-  }
-}
-
-.ticket {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 4px 16px;
-  align-items: baseline;
-  padding: 12px 26px 12px 16px;
-  background: var(--bone);
-  text-decoration: none;
-  border-left: 6px solid var(--green);
-  clip-path: polygon(0 0, 100% 0, 100% 35%, 96% 50%, 100% 65%, 100% 100%, 0 100%);
-  white-space: nowrap;
-}
-
-.ticket-refused {
-  border-left-color: var(--red);
-}
-
-.ticket-held {
-  border-left-color: var(--amber);
-}
-
-.ticket-id {
-  font: 600 11px / 1 var(--mono);
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  grid-column: 1 / -1;
-}
-
-.ticket b {
-  font-size: 22px;
-}
-
-.ticket-what {
-  font: 700 11px / 1 var(--mono);
-  letter-spacing: 0.06em;
-}
-
-.ticket-refused .ticket-what {
-  color: var(--red);
-}
-
-/* closing */
 
 .closing {
   position: relative;
@@ -2665,8 +2579,5 @@ p.form-err {
   [data-reveal] {
     opacity: 1;
     transform: none;
-  }
-  .tape {
-    overflow-x: auto;
   }
 }

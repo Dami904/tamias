@@ -6,7 +6,6 @@ import { DEMO_JOB, REPO } from "../config";
 import { Receipt } from "../ui/Receipt";
 import { Guilloche, Mark } from "../ui/art";
 import { Eyebrow, Gnot, Num, Skeleton } from "../ui/bits";
-import { gnot } from "../ui/format";
 import { useLoad, useReducedMotion, useReveal, useScrollProgress } from "../ui/hooks";
 import { href } from "../ui/route";
 
@@ -50,9 +49,6 @@ const QUESTIONS: Record<string, [string, string]> = {
   RATE_LIMITED: ["Not too fast?", "An exact sliding window, by amount and by count."],
 };
 
-const MANIFESTO =
-  "An agent can be brilliant and still not be trusted with an open wallet. So Tamias holds the coins itself, asks twelve questions before any of them move, and writes every no on-chain, with its reason, where anyone can read it.";
-
 export function Landing() {
   const [live] = useLoad("landing", loadLive);
   useReveal(live.status);
@@ -64,7 +60,6 @@ export function Landing() {
       <TwelveQuestions />
       <Exhibit live={live.status === "ok" ? live.data : null} failed={live.status === "error"} />
       <Contents />
-      <Tape live={live.status === "ok" ? live.data : null} />
       <Closing />
       <SiteFooter />
     </div>
@@ -170,22 +165,14 @@ function Hero({ live }: { live: Live | null }) {
 }
 
 function Manifesto() {
-  const ref = useRef<HTMLElement>(null);
-  const p = useScrollProgress(ref);
-  const reduced = useReducedMotion();
-  const words = useMemo(() => MANIFESTO.split(" "), []);
-  const lit = reduced ? words.length : Math.round(Math.min(1, p * 1.25) * words.length);
   return (
-    <section className="manifesto" ref={ref}>
-      <div className="manifesto-pin">
+    <section className="manifesto">
+      <div className="manifesto-inner">
         <Eyebrow>Why it exists</Eyebrow>
         <p className="manifesto-text">
-          {words.map((w, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed text
-            <span key={i} className={i < lit ? "on" : ""}>
-              {w}{" "}
-            </span>
-          ))}
+          An agent can be brilliant and still not be trusted with an open wallet. So Tamias holds the coins
+          itself, <em>asks twelve questions before any of them move</em>, and writes every no on-chain, with
+          its reason.
         </p>
       </div>
     </section>
@@ -327,36 +314,6 @@ function Contents() {
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-function Tape({ live }: { live: Live | null }) {
-  const items = live ? tamias.feed(live.jobs) : [];
-  if (items.length === 0) return null;
-  const row = (dup: boolean) =>
-    items.map((d) => (
-      <a
-        key={`${dup ? "b" : "a"}${d.jobId}-${d.seq}`}
-        href={href.decision(d.jobId, d.seq)}
-        className={`ticket ticket-${d.outcome}`}
-        tabIndex={dup ? -1 : 0}
-      >
-        <span className="ticket-id">
-          J{d.jobId} · №{d.seq}
-        </span>
-        <b className="num">{gnot(d.amount)}</b>
-        <span className="ticket-what">{d.outcome === "refused" ? d.reason : d.outcome.toUpperCase()}</span>
-      </a>
-    ));
-  return (
-    <section className="tape" aria-label="The latest decisions">
-      <div className="tape-track" style={{ animationDuration: `${Math.max(24, items.length * 5)}s` }}>
-        <div className="tape-set">{row(false)}</div>
-        <div className="tape-set" aria-hidden="true">
-          {row(true)}
-        </div>
-      </div>
     </section>
   );
 }
