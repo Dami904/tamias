@@ -4,6 +4,7 @@ import { type Decision, type DecisionRow, type Job, shortAddr } from "tamias-cli
 import { ADDR_RE, tamias } from "../../chain/tamias";
 import { gnowebUrl } from "../../config";
 import { Receipt } from "../../ui/Receipt";
+import { EMPTY_AGENT, agentArgs } from "../../ui/agentform";
 import { Addr, CheckStrip, Chip, ErrorBox, Meter, OUTCOME_LABEL, Skeleton } from "../../ui/bits";
 import { gnot, stamp } from "../../ui/format";
 import { useLoad } from "../../ui/hooks";
@@ -248,7 +249,7 @@ function JobFacts({ job }: { job: Job }) {
 function OwnerDesk({ job }: { job: Job }) {
   const w = useWallet();
   const [fund, setFund] = useState("");
-  const [agent, setAgent] = useState({ addr: "", limit: "", label: "" });
+  const [agent, setAgent] = useState(EMPTY_AGENT);
   const [payee, setPayee] = useState({ addr: "", category: "", label: "" });
   const [err, setErr] = useState("");
   const busy = w.tx.status === "busy";
@@ -293,16 +294,8 @@ function OwnerDesk({ job }: { job: Job }) {
       </form>
       <form
         onSubmit={go(() => {
-          const v = toUgnot(agent.limit);
-          return v && ADDR_RE.test(agent.addr.trim()) && agent.label.trim()
-            ? w.run(`add agent ${agent.label}`, "AddAgent", [
-                String(job.id),
-                agent.addr.trim(),
-                String(v),
-                "false",
-                agent.label.trim(),
-              ])
-            : null;
+          const args = agentArgs(String(job.id), agent);
+          return args ? w.run(`add agent ${agent.label}`, "AddAgent", args) : null;
         })}
       >
         <label>
@@ -333,6 +326,14 @@ function OwnerDesk({ job }: { job: Job }) {
             />
           </label>
         </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={agent.canDelegate}
+            onChange={(e) => setAgent({ ...agent, canDelegate: e.target.checked })}
+          />
+          May hand part of its limit to helpers
+        </label>
         <button className="btn" type="submit" disabled={busy || !open}>
           Add agent
         </button>

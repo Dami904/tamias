@@ -12,6 +12,12 @@ keyring/
 .env.*
 !.env.example
 
+# internal planning, form drafts and recording helpers (kept locally, not part of the submission)
+PLAN.md
+docs/DEMO.md
+docs/SUBMISSION.md
+scripts/live-demo*
+
 node_modules/
 dist/
 seller/data/

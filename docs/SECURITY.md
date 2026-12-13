@@ -4,7 +4,7 @@ What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j
 1619357, Dec 4 2026; v5 is v4 plus a home page that lists no jobs and an `owner/<address>` page; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
 `.../p/.../tamias/policy/v2`, checked against Gno's own review checklist for realms
 ([`docs/resources/gno-ai-contract-review.md`](https://github.com/gnolang/gno/blob/v1.8.0/docs/resources/gno-ai-contract-review.md),
-v1.8.0, the release Onyx runs), and the attack list from [PLAN.md](../PLAN.md) section 8. Who is trusted and what each
+v1.8.0, the release Onyx runs), and our own list of attacks, written before the build. Who is trusted and what each
 compromised key can do is in [THREAT_MODEL.md](THREAT_MODEL.md). What is not handled is in [LIMITATIONS.md](LIMITATIONS.md).
 
 This is a self-review by the authors, not an external audit. Before the v4 deploy, the code added since v3 (history
@@ -29,9 +29,7 @@ a time, and the suite failed each time. Its two minor findings, both about stora
 | 10 | Render input sanitized | Pass. `Render` never writes its `path` back out; unknown paths give a fixed "Not found". Every caller-written string (titles, labels, categories, memos) goes through `esc()`, which escapes the markdown control characters. Control characters (newlines included) are refused on write by `mustText`, and lengths are capped | `render.gno`; `TestRender`, `TestTextInjection` |
 | 11 | `GetCoins` to read one balance | Pass (fixed in this review). `Solvency` (also shown on the home page) used `GetCoins(realmAddr).AmountOf("ugnot")`. Anyone can send the realm junk denoms, so its cost was attacker-controlled. It now uses `GetCoin(realmAddr, "ugnot")`. `scripts/test.sh` fails if `GetCoins(` appears again; `TestJunkDenomsIgnored` checks the result | `read.gno` |
 
-**The deployment on Onyx predates the fixes for cases 2 and 11.** Neither lets anyone take coins: case 2 was already
-blocked by `AssertOriginCall`, and case 11 can only make `Solvency()` and the home page costly to read. They go live
-with the next deployment.
+**The deployed v5 includes the fixes for cases 2 and 11.** Both went out with v3, and v5 is built on it.
 
 ## Tamias's own invariants
 

@@ -2978,3 +2978,14 @@ p.form-err {
   padding: 8px 0;
   cursor: pointer;
 }
+
+.owner label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner label.check input {
+  width: auto;
+  margin: 0;
+}
