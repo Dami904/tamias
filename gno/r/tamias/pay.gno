@@ -226,7 +226,7 @@ func Expire(cur realm, id uint64, agent address, op string) {
 }
 
 // release undoes a reservation: limits, category, window and job totals get
-// the amount back (Bursar JV-05).
+// the amount back.
 func release(j *Job, p *Payment, state, reason string, by address, now int64) {
 	j.Reserved -= p.Amount
 	if ag := j.agent(p.Agent); ag != nil {

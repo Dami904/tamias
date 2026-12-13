@@ -22,7 +22,7 @@ func mustOwner(j *Job, caller address) {
 	}
 }
 
-// mustOpen refuses any change to a closed job (Bursar F-10).
+// mustOpen refuses any change to a closed job.
 func mustOpen(j *Job) {
 	if j.Status == Closed {
 		panic("tamias: " + JobClosedReason)
@@ -30,7 +30,7 @@ func mustOpen(j *Job) {
 }
 
 // mustParty checks an address that will be an agent, payee or approver. The
-// realm itself is never allowed (Bursar F-05).
+// realm itself is never allowed.
 func mustParty(a, self address, what string) {
 	if !a.IsValid() {
 		panic("tamias: invalid " + what + " address")

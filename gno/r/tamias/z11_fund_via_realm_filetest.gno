@@ -14,7 +14,7 @@ var owner = testutils.TestAddress("owner")
 // Fund only accepts coins sent by a user transaction calling it directly.
 // When another realm's code calls Fund, the coins the user sent went to that
 // realm, not to Tamias, so crediting them would credit coins that never
-// arrived (Bursar F-09).
+// arrived.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)

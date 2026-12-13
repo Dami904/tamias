@@ -20,7 +20,7 @@ var (
 	_        = stranger
 )
 
-// The realm itself can never be a payee (Bursar F-05).
+// The realm itself can never be a payee.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)

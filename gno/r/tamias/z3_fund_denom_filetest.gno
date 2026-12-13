@@ -20,7 +20,7 @@ var (
 	_        = stranger
 )
 
-// Only ugnot can be funded (Bursar F-06).
+// Only ugnot can be funded.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)

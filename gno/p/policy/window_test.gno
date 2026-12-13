@@ -71,7 +71,7 @@ func TestPruneDoesNotTouchInput(t *testing.T) {
 	}
 }
 
-// A rejected or expired reservation gives its room back (Bursar JV-05).
+// A rejected or expired reservation gives its room back.
 func TestReleaseGivesRoomBack(t *testing.T) {
 	w := Window{Max: 100, Secs: 3600, Recent: []Spend{{10, 60}, {20, 40}}}
 	if w.check(30, 1).OK() {

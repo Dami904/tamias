@@ -123,7 +123,7 @@ func TestPayAndRefusals(cur realm, t *testing.T) {
 	s, r = Pay(cross(cur), id, "op-8", shop, 1_001, "")
 	expect(t, "agent limit", s, r, Denied, policy.AgentLimitExceeded)
 
-	// Bursar F-04: the refusal explains itself.
+	// The refusal explains itself.
 	p := getJob(id).payment(bot, "op-8")
 	if p.Max != 5_000 || p.Left != 1_000 || p.Amount != 1_001 || p.Payee != shop {
 		t.Fatalf("refusal record: %+v", p)
@@ -185,8 +185,7 @@ func TestFundingAndBudget(cur realm, t *testing.T) {
 	solvent(t, id)
 }
 
-// Coins sent to the realm outside Fund are never credited to a job
-// (Bursar F-01).
+// Coins sent to the realm outside Fund are never credited to a job.
 func TestStrayCoinsNotCredited(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := OpenJob(cross(cur), "stray", 1_000, 0, 0, 0, 0, "never", 0, 0)

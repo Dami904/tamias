@@ -20,7 +20,7 @@ var (
 	_        = stranger
 )
 
-// Only the owner can fund, so nobody can credit coins to another's job (Bursar F-01).
+// Only the owner can fund, so nobody can credit coins to another's job.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)

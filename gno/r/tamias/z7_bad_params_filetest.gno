@@ -20,7 +20,7 @@ var (
 	_        = stranger
 )
 
-// Contradictory rules are refused up front (Bursar JV-08).
+// Contradictory rules are refused up front.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)

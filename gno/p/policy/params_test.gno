@@ -21,7 +21,7 @@ func TestValidateParams(t *testing.T) {
 		{"negative cap", func(p *Params) { p.PerTxCap = -1 }, false},
 		{"negative threshold", func(p *Params) { p.Threshold = -1 }, false},
 		{"cap above budget", func(p *Params) { p.PerTxCap = 1001 }, false},
-		// Bursar JV-08: a window cap below the per-payment cap blocks every
+		// A window cap below the per-payment cap blocks every
 		// full-size payment forever.
 		{"cap above window cap", func(p *Params) { p.WindowMax = 99 }, false},
 		{"window cap without length", func(p *Params) { p.WindowSecs = 0 }, false},
@@ -29,7 +29,7 @@ func TestValidateParams(t *testing.T) {
 		{"no window at all", func(p *Params) { p.WindowMax, p.WindowSecs, p.WindowCount = 0, 0, 0 }, true},
 		{"count above ceiling", func(p *Params) { p.WindowCount = MaxWindowCount + 1 }, false},
 		{"empty mode", func(p *Params) { p.ApprovalMode = "" }, false},
-		// Bursar JV-07: "above" with threshold 0 used to mean approve all.
+		// "above" with threshold 0 used to mean approve all.
 		{"above with zero threshold", func(p *Params) { p.Threshold = 0 }, false},
 		{"always", func(p *Params) { p.ApprovalMode = ApproveAlways; p.Threshold = 0 }, true},
 		{"never", func(p *Params) { p.ApprovalMode = ApproveNever }, true},

@@ -24,7 +24,7 @@ func params(budget, perTxCap, windowMax, windowSecs int64, windowCount int, appr
 func idStr(id uint64) string { return strconv.FormatUint(id, 10) }
 
 // OpenJob creates a job owned by the caller and returns its id. The realm
-// assigns ids, so nobody can squat one (Bursar F-02). expiresAt is unix
+// assigns ids, so nobody can squat one. expiresAt is unix
 // seconds, 0 for none. approvalMode is "never", "above" or "always".
 func OpenJob(cur realm, title string, budget, perTxCap, windowMax, windowSecs int64, windowCount int,
 	approvalMode string, threshold, expiresAt int64,
@@ -49,7 +49,7 @@ func OpenJob(cur realm, title string, budget, perTxCap, windowMax, windowSecs in
 
 // Fund adds the GNOT sent with this call to the caller's job. Only the
 // owner can fund, only ugnot is accepted, and the amount credited is exactly
-// what the chain moved with the call (Bursar F-01, F-06, F-09).
+// what the chain moved with the call.
 func Fund(cur realm, id uint64) {
 	caller, _ := enter(cur)
 	// OriginSend is shared by every realm in the call chain, so it is only

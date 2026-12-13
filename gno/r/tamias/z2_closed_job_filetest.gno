@@ -20,7 +20,7 @@ var (
 	_        = stranger
 )
 
-// Setters refuse on a closed job (Bursar F-10).
+// Setters refuse on a closed job.
 func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(owner))
 	id := tamias.OpenJob(cross(cur), "t", 1000, 0, 0, 0, 0, "never", 0, 0)
