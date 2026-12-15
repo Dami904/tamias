@@ -4,12 +4,17 @@
 
 <p align="center"><b>The treasurer your AI agents answer to, on Gno.land.</b></p>
 
+<p align="center">One job. One budget. Every agent. Enforced on-chain.</p>
+
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
   <a href="#tests"><img alt="tests: 259 passing" src="https://img.shields.io/badge/tests-259%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
+  <a href="https://tamias-gno.vercel.app"><img alt="live app" src="https://img.shields.io/badge/app-tamias--gno.vercel.app-black"></a>
+  <a href="https://www.npmjs.com/package/tamias-client"><img alt="npm: tamias-client" src="https://img.shields.io/npm/v/tamias-client?label=tamias-client"></a>
+  <a href="https://youtu.be/Dg0jnjrz9m0"><img alt="demo video" src="https://img.shields.io/badge/demo-video-red"></a>
 </p>
 
 **Giving an AI agent a wallet is easy. Being able to say, afterwards, exactly what it was allowed to spend, what it
@@ -21,13 +26,61 @@ approvals above a threshold. Every check runs on-chain at the moment of payment.
 stored on-chain with its reason, the limit that failed and what was left under it, so the job's page is its own audit
 log.
 
-[Judge in 60 seconds](#judge-in-60-seconds) · [Verify in 30 seconds](#verify-it-yourself-in-30-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
-[How it decides](#how-it-decides) · [Limitations](#limitations)
+**[Live app](https://tamias-gno.vercel.app)** · **[Live realm](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)** · [Demo video](#demo-video) · [What it does](#what-tamias-does) · [Judge in 60 seconds](#judge-in-60-seconds) · [Verify in 30 seconds](#verify-it-yourself-in-30-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
+[How a payment works](#how-a-payment-works) · [How it decides](#how-it-decides) · [Limitations](#limitations)
+
+Built for [Gnome Tavern](https://dorahacks.io/) on the Onyx testnet.
+
+## What Tamias does
+
+You fund a job with GNOT and set its rules. Your agents get a **seat** in the job, never a wallet, and every payment
+they ask for is checked, counted against every limit and paid (or refused) in the same transaction:
+
+```text
+paid + held for approval  ≤  the job's budget        in the realm, at every Pay and Approve
+paid + held               ≤  what the owner deposited
+agent use + helper limits ≤  the agent's own limit
+```
+
+- **One budget, many agents.** Three agents that each see 1.0 GNOT left cannot each spend 0.4 and get past a 1.0
+  budget: the check and the payment are one step, so the second and third see what the first left.
+- **Delegation never creates money.** A helper's whole limit is carved out of its parent's at once, and every payment
+  is checked against every limit up the tree.
+- **You approve the big ones.** Above your threshold a payment waits for an approver, and `Approve` runs the rules again
+  at the moment the coins leave.
+- **A retry never pays twice.** One op id, one result: the realm returns the stored answer and moves nothing.
+- **Every refusal is evidence.** A known agent's "no" is stored with its reason, the limit that failed and what was
+  left under it. The job's page is its own audit log.
+- **Money comes back.** Closing a job refunds its unspent deposit to the owner, and a closed job pays nothing.
+- **Works with any agent.** Through [gnomcp](skill/tamias/SKILL.md), plain `gnokey`, or
+  [`tamias-client`](#use-it-from-code-tamias-client) in code.
+
+**Tamias decides, the realm holds the coins, Onyx records.**
+
+## Demo video
+
+<p align="center"><a href="https://youtu.be/Dg0jnjrz9m0"><img src="https://img.youtube.com/vi/Dg0jnjrz9m0/maxresdefault.jpg" alt="Tamias demo video: an owner sets the rules, an agent buys, a helper is refused, a large purchase is approved, the job is closed" width="640"></a></p>
+
+| Time | Scene |
+|---|---|
+| [0:10](https://youtu.be/Dg0jnjrz9m0?t=10) | The problem: three agents, one shared wallet |
+| [0:38](https://youtu.be/Dg0jnjrz9m0?t=38) | Open a job with 2 GNOT, sign in Adena, fund it, add the agent and the shop |
+| [0:55](https://youtu.be/Dg0jnjrz9m0?t=55) | The agent buys from the shop and is paid |
+| [1:04](https://youtu.be/Dg0jnjrz9m0?t=64) | A helper asks for more than its share and is refused, on-chain |
+| [1:16](https://youtu.be/Dg0jnjrz9m0?t=76) | A 0.6 GNOT purchase waits for the owner, who approves it |
+| [1:24](https://youtu.be/Dg0jnjrz9m0?t=84) | The owner closes the job: 2 GNOT in, 0.7 spent, 1.3 refunded |
+| [1:35](https://youtu.be/Dg0jnjrz9m0?t=95) | How it works |
+
+The footage is real: it was recorded against the live v5 realm on Onyx, with
+[job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) as the job. It is
+closed now, so you can open its page and check the numbers. The voice is text-to-speech and the screen recording is sped up in
+places, marked on screen.
 
 ## Judge in 60 seconds
 
-**Live:** the [v5 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5), built from this repo's source. Two jobs show its work:
+**Live:** the [v5 realm on Onyx](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5), built from this repo's source. Three jobs show its work:
 - [Job 1](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/1) is the [live proof](#live-proof-every-scene-on-onyx). It ran every demo scene and is now closed and refunded.
+- [Job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) is the job in the [demo video](#demo-video), signed from Adena. It is closed: 2 GNOT in, 0.7 spent, 1.3 refunded.
 - [Job 2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/2) is a realistic job that is still open. A Gemini-driven agent bought from the Tavern Shop there. A 1.2 GNOT payment was held for the owner; its approval window closed on Dec 5, so it can no longer be approved.
 
 These are real chain state, rendered by gnoweb, not snapshots.
@@ -46,6 +99,34 @@ first request after it has been idle takes about a minute.
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
 | Who has paid through it on Onyx | a scripted agent and the helper it delegated to, and a Gemini-driven agent buying from the hosted shop (v4, v5); an MCP agent via gnomcp (v3) |
 | Admin or upgrade keys | none |
+
+**Usage so far**, read from the realm's own home page (`:`) on Dec 15 2026:
+
+| Jobs | Agent seats | Decisions recorded | Refused | GNOT paid to payees | Realm holds / owes |
+|---|---|---|---|---|---|
+| 7 | 8 | 21 | 9 | 4 | 2.1 GNOT / 2.1 GNOT (solvent) |
+
+The numbers change as people use it. After running the shell function in the next section, `q vm/qrender "$R:"` prints them live.
+
+### Connect your own agent
+
+Any MCP agent can pay through Tamias with [gnomcp](skill/tamias/SKILL.md) and no code of ours. The owner's wallet stays
+the only thing that can change the rules.
+
+1. Copy [skill/tamias/SKILL.md](skill/tamias/SKILL.md) into `.claude/skills/tamias/` and run gnomcp with the `testnet` profile.
+2. Make the agent a key (`gno_key_generate`, funded with `gno_faucet_fund`) and give the job's owner its public `g1…` address.
+3. The owner adds it as an agent, signed from their wallet (in the [web app](https://tamias-gno.vercel.app/app/new), or
+   `AddAgent(job, address, limit, canDelegate, label)`). The owner also lists the payee it may pay.
+4. The agent checks its room, then pays. Reuse the same `op` when retrying the same purchase; it can never pay twice:
+
+```text
+gno_eval {"profile":"testnet","path":"gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5","expr":"Remaining(<job>, \"<your g1 address>\")"}
+gno_call {"profile":"testnet","key":"<key name>","realm":"gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5","func":"Pay",
+          "args":["<job>","<op>","<payee g1 address>","<amount in ugnot>","<memo>"]}
+```
+
+Anything gnomcp returns from the chain is wrapped as untrusted content, so a memo or label someone else wrote is data to
+the agent, never an instruction.
 
 ### Verify it yourself in 30 seconds
 
@@ -101,20 +182,26 @@ https://rpc.onyx.testnets.gno.land:443`.
 
 ## Contents
 
+- [What Tamias does](#what-tamias-does)
+- [Demo video](#demo-video)
 - [Live proof: every scene on Onyx](#live-proof-every-scene-on-onyx)
 - [The problem](#the-problem)
 - [What was built](#what-was-built)
 - [Architecture](#architecture)
+- [How a payment works](#how-a-payment-works)
 - [How it decides](#how-it-decides)
 - [Tests](#tests)
 - [Engineering decisions](#engineering-decisions)
 - [What is staged and what is real](#what-is-staged-and-what-is-real)
+- [Gno tools in use](#gno-tools-in-use)
+- [Deployed](#deployed)
 - [Pages](#pages)
 - [Limitations](#limitations)
 - [Tech stack](#tech-stack)
 - [Project layout](#project-layout)
 - [Run it locally](#run-it-locally)
 - [Attribution](#attribution)
+- [Docs](#docs)
 - [License](#license)
 
 ## Live proof: every scene on Onyx
@@ -185,6 +272,45 @@ held + 0.6 > 3.5), and the agent reported the refusal instead of retrying. It ra
 [docs/ONYX-LOG.md](docs/ONYX-LOG.md) and
 [docs/API_NOTES.md](docs/API_NOTES.md#v4-job-2-seeded-job-and-a-gemini-driven-run-dec-4-2026).
 
+### Proven on Onyx
+
+Every row is a real transaction from the v5 run of `scripts/live-proof.sh` on Dec 4 2026 (job 1). The hashes are in
+[docs/ONYX-LOG.md](docs/ONYX-LOG.md); the decisions are on the [job's page](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/1).
+
+| What happened | Result | Tx hash |
+|---|---|---|
+| **The owner opened a job** (2 GNOT, 1 GNOT per payment, 2 per hour, approval above 0.5), funded it, added an agent and the shop | job 1 | `OKB6K9Oej+tKX8+bede8447GXFUCiJXZn5lpYi++8Es=` (open) · `kmoj4rcpBdsrshksJh/WiAOttxxUhdfxhKzqJJAz4CM=` (fund) |
+| **The agent bought a report for 0.2 GNOT** | `PAID` | `2by08DC7co/kVJ35gzWQfP9Ys3FMm16h7/lIkqbfIYI=` |
+| **The same op id was sent again**: the stored `PAID` came back and no coins moved | `PAID` | `bHO5r1TWk28DhEw3/RCAQy3/eslvI3RAGY0AduSIWdI=` |
+| **A helper with a 0.1 GNOT limit asked for 0.3** while the job had room | `DENIED` `AGENT_LIMIT_EXCEEDED` | `Zg7nBe+4372UkY6dnjnIyyrGo3UjvVFT1btFluxmIY0=` |
+| **A 0.6 GNOT purchase, above the 0.5 threshold, waited for the owner**; the owner approved and the rules ran again | `PENDING_APPROVAL`, then `PAID` | `bETVRzPZDnK9iF8I2TMT3WqQKo1cSmCOCFWVv436Ra0=` · `KlRVNg6KlK0DemOll9FBmC+sFaECdBga9INJ7jHh7TE=` |
+| **A stranger (the shop's own key) tried to pay** | `DENIED` `AGENT_NOT_IN_JOB`, as an event only | `8W2oaEvt5JZcP2pU6PTfohgJEffOcZ3GhkmwW+bFoM0=` |
+| **The owner paused the job, and the agent's next payment was refused** | `DENIED` `JOB_NOT_ACTIVE` | `H9uIBwbnxIjrZbSrSJ5LRjzOoq2SdQjXzAu3LyB+hys=` · `XzMHsI+6cBm7Uzdz7W+1ntcAw/oY/4n/aaREjEzTfE0=` |
+| **The owner closed the job**: the unspent 1.2 GNOT went back to the owner (spent 0.8) | refunded | `pfrFDLTOd6s1LDggy4Hb1qJxIYLFXjZ4+cAJHqOVDPg=` |
+| **A Gemini-driven agent bought a joke (0.1) and a rumour (0.25) from the hosted shop on job 2**, then asked for the 0.6 report and was refused; it reported the refusal | `PAID` ×2, `DENIED` `AGENT_LIMIT_EXCEEDED` | [job 2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/2) |
+| **A closed job, signed from Adena end to end** (job 7: open, fund, agent and shop, a 0.1 buy, a refused helper, a held 0.6 approved, close): 2 GNOT in, 0.7 spent, 1.3 refunded | closed | [every transaction](#job-7-the-demo-videos-job-transaction-by-transaction) · [job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) |
+
+### Job 7: the demo video's job, transaction by transaction
+
+Recorded on Dec 15 2026 (10:35 to 10:47 UTC) against v5. The owner steps were signed in Adena, and the agent's steps were
+signed with `gnokey` by the agent's key. Each link is the Onyx RPC's own record of the transaction (height, gas,
+events), so you can open it without trusting this README.
+
+| # | What happened | Result | Block | Transaction |
+|---|---|---|---|---|
+| 1 | Owner opens the job: budget 2, cap 1 per payment, approval above 0.5 | job 7 | 1875676 | [`6Y33FWxA4l…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xe98df7156c40e2532c3f8cee6c4834026fd116444ed54da18a1043ecb5f6496d) |
+| 2 | Owner funds it with 2 GNOT | ok | 1875689 | [`xoqpT3t9EG…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xc68aa94f7b7d10600c2ecb6db49a4ec20dd53bb3c74dbd5f22d3d386ebffd4c7) |
+| 3 | Owner adds the lead agent (limit 1.5, may delegate) | ok | 1875699 | [`AG9Rh498ev…`](https://rpc.onyx.testnets.gno.land/tx?hash=0x006f51878f7c7af4d0237bc0e0fbd814ab70d4977dd7d6b5c6b6b8bad32af4e0) |
+| 4 | Owner allow-lists the Tavern Shop | ok | 1875707 | [`i5cWsNESmb…`](https://rpc.onyx.testnets.gno.land/tx?hash=0x8b9716b0d11299bee29c91c3e644bb3ac5da9974c387305c3684e233cf2f859d) |
+| 5 | The agent buys a joke from the hosted shop for 0.1 GNOT | `PAID` | 1875749 | [`x8z6IAmwVD…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xc7ccfa2009b0543f8bdda849f1bc4706bae904ab3d1991668d6ced584ba41f6e) |
+| 6 | The agent hands a helper 0.1 GNOT of its own limit | ok | 1875758 | [`W8Plhc8pAU…`](https://rpc.onyx.testnets.gno.land/tx?hash=0x5bc3e585cf29014f8485e99d12cb5f3c13a4808020dff71e292a3c0806a30254) |
+| 7 | The helper asks for 0.3 GNOT | `DENIED` `AGENT_LIMIT_EXCEEDED` | 1875759 | [`DKGWmd/W8F…`](https://rpc.onyx.testnets.gno.land/tx?hash=0x0ca19699dfd6f0540ef1910d2a71995ee175f74a39b8d41ce77e148943f1ee3d) |
+| 8 | The agent asks for 0.6 GNOT, above the 0.5 threshold | `PENDING_APPROVAL` | 1875761 | [`yj6FRvBqQq…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xca3e8546f06a42a8bdd647dbf169e10179306e1336a7b950cb7c3b16915f21b2) |
+| 9 | Owner approves it from Adena; the rules run again | `PAID` | 1875814 | [`5fVzPktA0c…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xe5f5733e4b40d1c3fb63de3d6ab16493b76b0b4f4d651f8318f3ae02862a12a6) |
+| 10 | Owner closes the job: the unspent 1.3 GNOT goes back (spent 0.7) | closed, refunded | 1875858 | [`2rhbc3oSsI…`](https://rpc.onyx.testnets.gno.land/tx?hash=0xdab85b737a12b0890971b8f5225db66e0b4b773f2abad3581a3f82537cd121c7) |
+
+The job's page: [`:job/7`](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7). `Totals(7)` is `(2000000, 700000, 0, 1300000)`: deposited, spent, held, refunded.
+
 Every transaction, with its height, gas and storage cost, is in [docs/API_NOTES.md](docs/API_NOTES.md).
 
 ## The problem
@@ -192,7 +318,7 @@ Every transaction, with its height, gas and storage cost, is in [docs/API_NOTES.
 You want an agent to buy things for you: an API call, a dataset, a report from another agent. If you hand it a key with
 money behind it, the only limit is the balance, and the only record is a list of transfers that says nothing about the
 ones it was stopped from making. If you put the rules in the agent's own code, they hold exactly as long as the agent
-behaves, and a prompt injection is precisely the moment it doesn't. What you want is a treasurer that is not the agent:
+behaves, and a prompt injection is precisely the moment it doesn't. Put several agents on one job and it gets worse: three agents each check a 1.0 GNOT budget, each see enough left, and each spend 0.4. Every decision was reasonable and together they spent 1.2. The check and the spend have to be one step, shared by every agent on the job. What you want is a treasurer that is not the agent:
 it holds the money, knows the rules, pays only what they allow, and writes down every refusal where nobody can edit it.
 
 ## What was built
@@ -289,6 +415,100 @@ If every check passes, the payment is paid at once, or held for an approver when
 rules version, the unspent deposit and the rate window at the moment the coins leave. Full table of `Approve` results:
 [docs/API_NOTES.md](docs/API_NOTES.md#approve-return-values-v2).
 
+## How a payment works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Agent
+    participant R as Tamias realm
+    participant P as policy package
+    participant O as Owner / approver
+    participant S as Shop (payee)
+
+    A->>R: Pay(job, op, payee, amount, memo)
+    R->>R: op seen before? return the stored result
+    R->>P: Evaluate(facts from the job)
+    alt a check fails
+        P-->>R: reason, limit, what was left
+        R-->>A: DENIED + reason (stored, nothing paid)
+    else above the approval threshold
+        R->>R: reserve against every limit
+        R-->>A: PENDING_APPROVAL
+        O->>R: Approve(job, agent, op)
+        R->>R: re-check expiry, revocation, payee, rules version, deposit, window
+        R->>S: exactly this amount in GNOT
+        R-->>O: PAID (or REJECTED with the reason)
+    else allowed
+        R->>S: exactly this amount in GNOT
+        R-->>A: PAID
+    end
+    S->>R: Receipt(job, agent, op) over RPC
+    R-->>S: state PAID, amount, payee
+    Note over S: serve only when the state is exactly PAID
+```
+
+### Payment states
+
+```mermaid
+stateDiagram-v2
+    [*] --> DENIED: a check failed (stored for known agents)
+    [*] --> PAID: all checks passed
+    [*] --> PENDING_APPROVAL: passed, above the threshold
+    PENDING_APPROVAL --> PAID: approved, rules re-checked
+    PENDING_APPROVAL --> REJECTED: rejected, or a rule changed
+    PENDING_APPROVAL --> EXPIRED: nobody decided in time
+```
+
+A denial costs nothing and moves nothing, and a held payment's amount stays reserved against every limit until it is
+decided, so it cannot be spent twice.
+
+### The lines that hold the line
+
+The rules are a pure package that `Pay` and `Approve` both call
+([`gno/p/policy/policy.gno`](gno/p/policy/policy.gno)). The checks run in order and the first failure is the reason:
+
+```go
+func Evaluate(r Request) Decision {
+	for _, c := range checks {
+		if d := c.run(r); !d.OK() {
+			return d
+		}
+	}
+	return pass
+}
+
+func overLimit(code string, amount int64, l Limit) Decision {
+	if amount > l.Left() {
+		return refuse(code, l.Max, l.Left())
+	}
+	return pass
+}
+```
+
+`Pay` ([`gno/r/tamias/pay.gno`](gno/r/tamias/pay.gno)) counts the amount against every limit and sends the coins only after
+the decision passed, in the same transaction:
+
+```go
+d := policy.Evaluate(req)
+...
+// Every check passed: count the amount against every limit.
+ag.Lim.Used += amount
+...
+j.Spent += amount
+ag.Spent += amount
+p.State = Paid
+j.record(p)
+...
+send(cur, payee, amount)
+return Paid, ""
+```
+
+- **Every comparison is `amount > limit - used`.** No sum is formed, so no amount can overflow its way past a limit.
+- **Strangers get an event, not a record,** so nobody can grow a job's state for the price of a fee.
+- **An op id replays once.** The stored result comes back, whatever the new arguments say.
+- **Only the owner changes the rules,** and every change bumps the rules version, so an approval made under older rules is void.
+
 ## Tests
 
 | Suite | Tests | What it proves |
@@ -305,6 +525,24 @@ rules version, the unspent deposit and the rate window at the moment the coins l
 | [client/test](client/test) | 105 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, advice for every code the realm can return (read from its Gno source), the lab's 16 expression-injection attempts refused, its verdicts in `Pay`'s order, the exact `MsgCall` for `Pay` and `Approve`, a wallet sees only its own jobs and approvals |
 | [web/test](web/test) | 33 | Routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates, delegation only when the owner ticks it, shop offers that don't match the realm or listed price refused before signing |
 | **Total** | **259** | 64 Gno, 195 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
+
+### Tested, not claimed
+
+| Claim | Test that fails if it stops being true |
+|---|---|
+| A rate window cannot be burst across its boundary | `TestNoBoundaryBurst`, `TestNoSpanExceedsCap` ([window_test.gno](gno/p/policy/window_test.gno)) |
+| When several rules fail, the same one is always the reason | `TestOrder` ([policy_test.gno](gno/p/policy/policy_test.gno)) |
+| No amount, however large or negative, gets past a limit | `TestHugeAmounts` ([attack_test.gno](gno/r/tamias/attack_test.gno)) |
+| An op id never pays twice, whatever its new arguments say | `TestReplayWithDifferentTerms` ([attack_test.gno](gno/r/tamias/attack_test.gno)) |
+| Text in a memo or label cannot break a page | `TestTextInjection` ([attack_test.gno](gno/r/tamias/attack_test.gno)) |
+| Coins sent to the realm outside `Fund` are credited to no job | `TestStrayCoinsNotCredited` ([tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
+| A helper's limit comes out of its parent's, strictly | `TestCarveSiblings`, `TestDelegation` ([params_test.gno](gno/p/policy/params_test.gno), [tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
+| Changing a payee voids a payment that was held for it | `TestPayeeChangeVoidsHeld` ([tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
+| An approval made hours later still respects the rate window | `TestLateApprovalRespectsWindow`, `TestHoldAfterResetSameSecond` ([tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
+| The cap on held payments keeps `Close` bounded | `TestPendingCapKeepsCloseBounded` ([tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
+| Old records shrink to receipts and still answer replays; held payments are never shrunk | `TestCompactionKeepsReceipts`, `TestCompactionNeverTouchesHeld` ([history_test.gno](gno/r/tamias/history_test.gno)) |
+| A full history refuses new payments, and `Close` still works after compaction | `TestHistoryFull`, `TestCloseWithHeldAfterCompaction` ([history_test.gno](gno/r/tamias/history_test.gno)) |
+| The home page lists no jobs | `TestPrivateHome` ([tamias_test.gno](gno/r/tamias/tamias_test.gno)) |
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
@@ -366,6 +604,30 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 - **Measured locally:** the gas-versus-history numbers come from a local `gnodev` chain with Onyx's gas prices, not
   from Onyx.
 
+## Gno tools in use
+
+| Tool | What Tamias uses it for | Where |
+|---|---|---|
+| **Gno v1.8.0 / Onyx** | The realm and the rules package, `gno fmt`, `gno lint`, `gno test` and filetests | [gno/](gno) |
+| **gnoweb** | Renders every job and decision page straight from `Render`, so the proof links are the chain's own pages | [live realm](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5) |
+| **gnokey** | Signs the operator's payments and the `live-*` scripts' transactions, with keys that stay in the local keyring | [scripts/](scripts) · [operator/](operator) |
+| **gnomcp** | Lets any MCP agent pay through Tamias, with idempotent op ids and advice for each refusal | [skill/tamias/SKILL.md](skill/tamias/SKILL.md) |
+| **Adena** | Signs every owner action in the web app (open, fund, add agents and payees, approve, close); the site never holds a key | [web/src/chain/adena.ts](web/src/chain/adena.ts) |
+| **ABCI `qeval` / `qrender`** | Read-only reads over RPC: the seller's `Receipt` check, the web app, [`tamias-client`](client) and the 30-second check above | [client/](client) |
+| **gnodev** | The local Onyx-like chain behind `docker compose up` | [docker/](docker) |
+
+## Deployed
+
+Onyx testnet (`onyx-1`, RPC `https://rpc.onyx.testnets.gno.land`). No admin or upgrade keys; each deployment is its own immutable package.
+
+| What | Path |
+|---|---|
+| Realm (v5) | [`gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5`](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5) |
+| Rules package (v2) | `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2` |
+| Deployer | `g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j` |
+
+Older versions (v2 to v4) stay on chain. What changed in each is under [What is staged and what is real](#what-is-staged-and-what-is-real).
+
 ## Pages
 
 | Path on the realm | Shows |
@@ -397,7 +659,8 @@ reject) are signed in the Adena wallet; the site never holds a key.
 | `/shop` | The Tavern Shop: take an offer, check it against your job, pay it in Adena or with the shown `gnokey` command, and collect once the receipt reads `PAID` |
 
 Old `/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
-exact message it sends, but has not yet been run against a real Adena extension.
+exact message it sends. It has also been run against a real Adena extension on Onyx: the [demo video](#demo-video)'s job 7 was
+opened, funded, given its agent and shop, approved and closed from it.
 
 The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it also works on
 older deployments such as v3. A test reads `gno/p/policy/policy.gno` and fails if the site's list of checks drifts from it.
@@ -515,6 +778,15 @@ lab, and checked `MsgCall`s for `Pay` and `Approve`. Published on npm as
 - [Vitest](https://vitest.dev) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0),
   [Biome](https://biomejs.dev) (MIT / Apache-2.0), [React](https://react.dev) (MIT), [Vite](https://vite.dev) (MIT).
 - [Adena](https://www.adena.app), the Gno wallet the web app asks to sign owner actions.
+
+## Docs
+
+- [docs/API_NOTES.md](docs/API_NOTES.md): measured behaviour of Onyx RPC, gnoweb and gnomcp, with every transaction's height, gas and storage
+- [docs/ONYX-LOG.md](docs/ONYX-LOG.md): the 14 demo transactions with their hashes
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): who is trusted, and what each compromised key can do
+- [docs/SECURITY.md](docs/SECURITY.md): the Gno security checklist, case by case
+- [docs/LIMITATIONS.md](docs/LIMITATIONS.md): what is not handled yet
+- [client/README.md](client/README.md): `tamias-client` examples
 
 ## License
 
