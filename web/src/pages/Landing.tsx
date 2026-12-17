@@ -2,7 +2,8 @@ import { useMemo, useRef } from "react";
 import { CHECKS } from "tamias-client";
 import type { Decision, Home, Job } from "tamias-client";
 import { tamias } from "../chain/tamias";
-import { CHAIN_NAME, DEMO_JOB, NETWORK_LABEL, NPM, REPO } from "../config";
+import { CAN_SWITCH, CHAIN_NAME, DEMO_JOB, IS_TESTNET, NETWORK_LABEL, NPM, REPO } from "../config";
+import { NetworkSwitch } from "../ui/NetworkSwitch";
 import { Receipt } from "../ui/Receipt";
 import { Guilloche, Mark } from "../ui/art";
 import { Eyebrow, Gnot, Num, Skeleton } from "../ui/bits";
@@ -87,9 +88,12 @@ export function SiteHeader() {
           GitHub
         </a>
       </nav>
-      <a className="btn btn-pill" href={href.desk()}>
-        Open the desk
-      </a>
+      <div className="head-end">
+        <NetworkSwitch />
+        <a className="btn btn-pill" href={href.desk()}>
+          Open the desk
+        </a>
+      </div>
     </header>
   );
 }
@@ -101,7 +105,7 @@ function Hero({ live }: { live: Live | null }) {
     <section className="hero">
       <div className="hero-copy">
         <a className="newsflag" href={href.desk()}>
-          <span>LIVE</span> Running on the Gno.land {NETWORK_LABEL} <i>▸</i>
+          <span>LIVE</span> Running on Gno.land {NETWORK_LABEL} <i>▸</i>
         </a>
         <h1 className="hero-title">
           Your agents spend.
@@ -349,7 +353,12 @@ export function SiteFooter() {
       <div className="foot-cols">
         <div>
           <p className="foot-brand">TAMIAS</p>
-          <p>A treasury for AI agents, written in Gno. Built for Gnome Tavern on the Onyx testnet.</p>
+          <p>
+            A treasury for AI agents, written in Gno. Built for Gnome Tavern.{" "}
+            {CAN_SWITCH
+              ? "Live on Gno.land mainnet and the Onyx testnet."
+              : `Running on Gno.land ${NETWORK_LABEL}.`}
+          </p>
         </div>
         <div>
           <h4>Read</h4>
@@ -376,13 +385,14 @@ export function SiteFooter() {
         </div>
         <div>
           <h4>Runs on</h4>
-          <span>Gno.land · Onyx</span>
+          <span>Gno.land {NETWORK_LABEL}</span>
           <span>Adena wallet</span>
           <span>gnomcp</span>
         </div>
       </div>
       <p className="foot-fine">
-        Runs on the {NETWORK_LABEL} with test GNOT. Nothing is signed until you approve it in Adena.
+        Runs on Gno.land {NETWORK_LABEL} with {IS_TESTNET ? "test" : "real"} GNOT. Nothing is signed until you
+        approve it in Adena.
       </p>
     </footer>
   );

@@ -12,8 +12,18 @@ import {
   requestOffer,
 } from "../chain/shop";
 import { tamias } from "../chain/tamias";
-import { CHAIN_ID, CHAIN_NAME, DEMO_JOB, REALM, RPC_URL, SHOP_URL } from "../config";
+import {
+  CAN_SWITCH,
+  CHAIN_ID,
+  CHAIN_NAME,
+  DEMO_JOB,
+  NETWORK_LABEL,
+  REALM,
+  RPC_URL,
+  SHOP_URL,
+} from "../config";
 import { log } from "../log";
+import { switchPath } from "../network";
 import { PublicPage } from "../ui/PublicPage";
 import { Stamp } from "../ui/art";
 import { Addr, StateStamp } from "../ui/bits";
@@ -46,7 +56,14 @@ export function ShopPage() {
       {!SHOP_URL ? (
         <div className="box empty-box">
           <p className="empty-big">No shop here.</p>
-          <p>This build has no shop server configured.</p>
+          <p>The demo seller runs on the Onyx testnet. This site reads Gno.land {NETWORK_LABEL}.</p>
+          {CAN_SWITCH && (
+            <p>
+              <a href={switchPath("/shop", "onyx")} target="_self">
+                Open the shop on the Onyx testnet
+              </a>
+            </p>
+          )}
         </div>
       ) : catalog.status === "loading" ? (
         <div className="box empty-box">
@@ -89,20 +106,22 @@ export function ShopPage() {
           ))}
         </ul>
       )}
-      <div className="box shop-how">
-        <p className="doc-label">What you need to buy</p>
-        <ol>
-          <li>
-            A job of your own with a deposit (<a href={href.newJob()}>open one</a>).
-          </li>
-          <li>Your agent's address added to that job, with a limit.</li>
-          <li>The shop's address added as a payee. The offer shows it.</li>
-        </ol>
-        <p className="fine">
-          Only want to look? <a href={href.job(DEMO_JOB)}>The demo job</a> shows an AI agent's purchases from
-          this shop, including the one the realm refused.
-        </p>
-      </div>
+      {SHOP_URL && (
+        <div className="box shop-how">
+          <p className="doc-label">What you need to buy</p>
+          <ol>
+            <li>
+              A job of your own with a deposit (<a href={href.newJob()}>open one</a>).
+            </li>
+            <li>Your agent's address added to that job, with a limit.</li>
+            <li>The shop's address added as a payee. The offer shows it.</li>
+          </ol>
+          <p className="fine">
+            Only want to look? <a href={href.job(DEMO_JOB)}>The demo job</a> shows an AI agent's purchases
+            from this shop, including the one the realm refused.
+          </p>
+        </div>
+      )}
     </PublicPage>
   );
 }

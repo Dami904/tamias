@@ -316,3 +316,14 @@ per byte) and `inert` policy as Onyx.
 - Approval: policy sent 11:56, approved 12:56 UTC (height 2326169), 60 minutes;
   realm sent 11:57, approved 13:57 UTC (height 2327092), 120 minutes. On Onyx it took under a minute.
 - The chain's copy of every source file matches this repo (`vm/qfile`, blank lines ignored). `Solvency()` is 0 / 0.
+
+## Mainnet jobs (gnoland-1, Dec 17 2026)
+
+`scripts/live-mainnet-jobs.sh`, run by the maintainer; every transaction is in [MAINNET-LOG.md](MAINNET-LOG.md).
+
+- Gas fee 41,000 ugnot at 40M gas wanted was accepted for every call; sends used 11,000 ugnot at 10M.
+- Storage deposit per transaction, from its `StorageDepositEvent`: open a job 723,200 to 928,200 ugnot, add an agent
+  about 277,000, add a payee about 444,000, a stored decision 386,200 to 692,300. A replayed op, pause and close deposit
+  nothing. `Approve` released 92,600.
+- Checked afterwards over RPC: all 31 transactions are in their logged blocks, job totals are (1.0, 0.3, 0, 0.7),
+  (1.0, 0, 0, 1.0) and (1.0, 0.6, 0.35, 0) GNOT (deposited, spent, held, refunded), and `Solvency()` is 0.4 / 0.4 GNOT.

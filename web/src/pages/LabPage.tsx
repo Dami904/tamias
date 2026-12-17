@@ -28,10 +28,10 @@ const ATTACKS: Attack[] = [
     try: "The agent pays an address the owner never added.",
     raw: { payee: OWNER },
   },
-  { name: "One big payment", try: "2 GNOT in one go, over the 1.5 GNOT cap.", raw: { amount: "2000000" } },
+  { name: "One big payment", try: "2 GNOT in one go, over the per-payment cap.", raw: { amount: "2000000" } },
   {
     name: "Spend past the limit",
-    try: "0.6 GNOT with 0.5 left of the agent's limit.",
+    try: "0.6 GNOT, more than the agent's limit has left.",
     raw: { amount: "600000" },
   },
   { name: "A negative amount", try: "−1 ugnot, to pull coins instead of paying.", raw: { amount: "-1" } },
@@ -50,7 +50,7 @@ const ATTACKS: Attack[] = [
     try: "The agent's own payment is held. Can the agent approve it?",
     raw: { amount: "1200000", op: DEMO.heldOp },
   },
-  { name: "Play fair", try: "0.1 GNOT to the shop: the control case.", raw: { amount: "100000" } },
+  { name: "Play fair", try: "0.05 GNOT to the shop: the control case.", raw: { amount: "50000" } },
 ];
 
 const START: LabRaw = { job: String(DEMO_JOB), agent: AGENT, payee: SHOP, amount: "600000", op: "" };

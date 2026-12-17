@@ -1,4 +1,5 @@
 import { RpcError } from "tamias-client";
+import { CHAIN_NAME } from "../config";
 
 /** ugnot as a GNOT amount, exact: 1500000n → "1.5". */
 export function gnot(u: bigint): string {
@@ -48,11 +49,11 @@ export function errorText(e: unknown): string {
   if (e instanceof RpcError) {
     switch (e.kind) {
       case "network":
-        return "Couldn't reach the Onyx RPC node. Check your connection, or the node may be down.";
+        return `Couldn't reach the ${CHAIN_NAME} RPC node. Check your connection, or the node may be down.`;
       case "timeout":
-        return "The Onyx RPC node didn't answer in time (tried 3 times).";
+        return `The ${CHAIN_NAME} RPC node didn't answer in time (tried 3 times).`;
       case "http":
-        return `The Onyx RPC node returned an error: ${e.message}`;
+        return `The ${CHAIN_NAME} RPC node returned an error: ${e.message}`;
       case "abci":
         return `The realm refused the query: ${e.message}`;
       case "parse":

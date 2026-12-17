@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { tamias } from "../../chain/tamias";
 import { CHAIN_ID, NETWORK_LABEL, realmVersion } from "../../config";
+import { NetworkSwitch } from "../../ui/NetworkSwitch";
 import { Mark } from "../../ui/art";
 import { Addr } from "../../ui/bits";
 import { useLoad } from "../../ui/hooks";
@@ -54,6 +55,7 @@ export function Shell({
             </small>
           </span>
         </a>
+        <NetworkSwitch />
         <p className="side-label">Workspace</p>
         <nav className="side-nav">
           <a className={tab === "desk" || tab === "job" ? "on" : ""} href={href.desk()}>

@@ -1,5 +1,5 @@
 import { ADDR_RE, type Func as ClientFunc, type MsgCall, call as buildCall, gasFor } from "tamias-client";
-import { CHAIN_ID, REALM, RPC_URL } from "../config";
+import { CHAIN_ID, NETWORK_LABEL, REALM, RPC_URL } from "../config";
 import { log } from "../log";
 
 // Signing goes through the Adena wallet extension (window.adena): the site
@@ -60,7 +60,7 @@ function adena(): AdenaApi {
   return a;
 }
 
-/** Connects Adena and makes sure it is on Onyx; returns the account address. */
+/** Connects Adena and makes sure it is on the site's chain; returns the account address. */
 export async function connect(): Promise<string> {
   const a = adena();
   const est = await a.AddEstablish("Tamias");
@@ -74,10 +74,10 @@ export async function connect(): Promise<string> {
   if (acct.data.chainId !== CHAIN_ID) {
     const sw = await a.SwitchNetwork(CHAIN_ID);
     if (sw.status !== "success") {
-      await a.AddNetwork({ chainId: CHAIN_ID, chainName: "Gno.land Onyx", rpcUrl: RPC_URL });
+      await a.AddNetwork({ chainId: CHAIN_ID, chainName: `Gno.land ${NETWORK_LABEL}`, rpcUrl: RPC_URL });
       const again = await a.SwitchNetwork(CHAIN_ID);
       if (again.status !== "success") {
-        throw new WalletError("network", `Switch Adena to ${CHAIN_ID} (Onyx) and try again.`);
+        throw new WalletError("network", `Switch Adena to ${CHAIN_ID} (${NETWORK_LABEL}) and try again.`);
       }
     }
     acct = await a.GetAccount();
