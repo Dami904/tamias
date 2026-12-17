@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { WalletError, call, connect, send } from "../src/chain/adena";
+import { WalletError, call, connect, outcomeOf, send } from "../src/chain/adena";
 
 const ME = "g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j";
 const OTHER = "g1087raw2zjyk5alqp8v0ggsjldnavvan8387mka";
@@ -86,6 +86,16 @@ describe("signing in Adena", () => {
       },
     });
     expect((await caught(send(close()))).kind).toBe("unknown");
+  });
+});
+
+describe("what a failed send means", () => {
+  // Reading "unknown" as "unsent" would unlock an offer that may be paid.
+  it("only an unknown outcome may have reached the chain", () => {
+    expect(outcomeOf(new WalletError("unknown", ""))).toBe("unknown");
+    for (const kind of ["missing", "refused", "network", "failed"] as const)
+      expect(outcomeOf(new WalletError(kind, ""))).toBe("unsent");
+    expect(outcomeOf(new RangeError("bad argument"))).toBe("unsent"); // thrown while building the call
   });
 });
 

@@ -57,8 +57,8 @@ export type ToolDeps = { cfg: Config; shop: ShopClient; journal: Journal; read: 
 
 export class Tools {
   private spent = 0n; // this run only
-  // Payments sent this run whose outcome is not known. They may still land, so
-  // they use up the cap, and the same item can't be bought under another op.
+  // Payments sent this run that may still go through: the outcome is unknown,
+  // or the owner has yet to approve. They use up the cap, and the same item can't be bought under another op.
   private readonly unsettled = new Map<string, bigint>();
 
   constructor(private readonly d: ToolDeps) {}
@@ -125,7 +125,7 @@ export class Tools {
     for (const other of this.unsettled.keys()) {
       const q = this.d.journal.get(other);
       if (other !== op && q?.shop === p.shop && q.sku === p.sku)
-        return { error: `an earlier payment for this item may still land; call pay again with op ${other}` };
+        return { error: `an earlier payment for this item may still go through; settle op ${other} first` };
     }
     if (this.committed(op) + price > this.d.cfg.maxSpend)
       return { error: "this run's local spending cap would be exceeded" };
@@ -161,7 +161,7 @@ export class Tools {
         };
       }
     }
-    this.unsettled.delete(op);
+    if (state !== "PENDING_APPROVAL") this.unsettled.delete(op);
     if (state === "PAID") {
       this.spent += price;
       this.d.journal.update(op, { status: "paid" });
@@ -178,7 +178,14 @@ export class Tools {
     if (!p) return { error: "no purchase with that op" };
     if (p.status === "held") {
       const s = await receiptState(this.d.read, this.d.cfg.realm, this.d.cfg.job, this.d.cfg.agent, op);
-      if (s !== "PAID") return { error: `payment is ${s || "unknown"}; it needs approval first` };
+      if (s === "" || s === "PENDING_APPROVAL")
+        return { error: `payment is ${s || "unknown"}; it needs approval first` };
+      const heldThisRun = this.unsettled.delete(op);
+      if (s !== "PAID") {
+        this.d.journal.update(op, { status: "refused", reason: s });
+        return { error: `payment was not approved: ${s}` };
+      }
+      if (heldThisRun) this.spent += BigInt(p.price);
       this.d.journal.update(op, { status: "paid" });
     } else if (p.status !== "paid" && p.status !== "served") {
       return { error: `cannot claim: purchase is ${p.status}` };

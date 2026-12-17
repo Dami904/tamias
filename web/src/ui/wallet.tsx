@@ -1,9 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useState } from "react";
-import { type Func, WalletError, call, connect, send } from "../chain/adena";
+import { type Func, type SendOutcome, WalletError, call, connect, outcomeOf, send } from "../chain/adena";
 import { log } from "../log";
-
-/** "unsent" is certain; "unknown" may have reached the chain. */
-export type SendOutcome = "sent" | "unsent" | "unknown";
 
 type TxState =
   | { status: "idle" }
@@ -64,7 +61,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               ? e.message
               : String(e);
         setTx({ status: "error", what, error: msg });
-        return e instanceof WalletError && e.kind === "unknown" ? "unknown" : "unsent";
+        return outcomeOf(e);
       }
     },
     [address],

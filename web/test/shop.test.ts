@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   type Pending,
+  RELEASE_AFTER_MS,
   ShopError,
   awaitReceipt,
   claimItem,
   gnokeyPay,
   pendingStore,
   readCatalog,
+  releaseOffer,
   requestOffer,
   withBuyer,
 } from "../src/chain/shop";
@@ -123,16 +125,16 @@ describe("waiting for the receipt", () => {
   });
 });
 
-describe("pending purchases", () => {
-  const memory = () => {
-    const m = new Map<string, string>();
-    return {
-      getItem: (k: string) => m.get(k) ?? null,
-      setItem: (k: string, v: string) => void m.set(k, v),
-      removeItem: (k: string) => void m.delete(k),
-    };
+const memory = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
   };
+};
 
+describe("pending purchases", () => {
   it("survives a reload, per item, and ignores junk", () => {
     const s = memory();
     pendingStore(s, REALM).save(pending);
@@ -155,6 +157,54 @@ describe("who pays an offer", () => {
     expect(withBuyer(sent, 2, AGENT)).toEqual(sent);
     expect(() => withBuyer(sent, 3, AGENT)).toThrow(ShopError);
     expect(() => withBuyer(sent, 2, SHOP)).toThrow(ShopError);
+  });
+});
+
+describe("an offer open in two tabs", () => {
+  it("follows what the other tab saved, not what this one loaded earlier", () => {
+    const s = memory();
+    const tabA = pendingStore(s, REALM);
+    const tabB = pendingStore(s, REALM);
+    tabA.save(pending);
+    const stale = tabB.load("joke") as Pending;
+    tabA.save({ ...pending, sentAt: 1 });
+    // Tab B still shows the offer unlocked; paying it from job 3 must fail.
+    expect(() => withBuyer(tabB.current(stale), 3, AGENT)).toThrow(ShopError);
+  });
+
+  it("refuses an offer the other tab dropped or replaced", () => {
+    const s = memory();
+    const store = pendingStore(s, REALM);
+    expect(() => store.current(pending)).toThrow(ShopError);
+    store.save({ ...pending, op: "shop-joke-ffffffffffffffff" });
+    expect(() => store.current(pending)).toThrow(ShopError);
+  });
+
+  it("an unsent attempt only takes back its own mark", () => {
+    const s = memory();
+    const store = pendingStore(s, REALM);
+    store.save({ ...pending, sentAt: 5 });
+    expect(store.undoSent({ ...pending, sentAt: 5 }, undefined).sentAt).toBeUndefined();
+    store.save({ ...pending, sentAt: 9 }); // another tab sent since
+    expect(store.undoSent({ ...pending, sentAt: 5 }, undefined).sentAt).toBe(9);
+    expect(store.load("joke")?.sentAt).toBe(9);
+  });
+});
+
+describe("unlocking an offer whose payment never landed", () => {
+  const sent = { ...pending, sentAt: 1000 };
+  const later = 1000 + RELEASE_AFTER_MS;
+  it("needs both time and a chain that says there is no payment", async () => {
+    expect((await releaseOffer(sent, async () => "", later)).sentAt).toBeUndefined();
+    await expect(releaseOffer(sent, async () => "", later - 1)).rejects.toThrow(ShopError);
+    for (const state of ["PAID", "PENDING_APPROVAL", "DENIED"])
+      await expect(releaseOffer(sent, async () => state, later)).rejects.toThrow(state);
+  });
+  it("an unreadable chain is not an unpaid offer", async () => {
+    const down = async () => {
+      throw new Error("rpc down");
+    };
+    await expect(releaseOffer(sent, down, later)).rejects.toThrow("rpc down");
   });
 });
 

@@ -45,6 +45,13 @@ export class WalletError extends Error {
   }
 }
 
+/** "unsent" is certain; "unknown" may have reached the chain. */
+export type SendOutcome = "sent" | "unsent" | "unknown";
+
+/** What an error from `call` or `send` says about the transaction. */
+export const outcomeOf = (e: unknown): SendOutcome =>
+  e instanceof WalletError && e.kind === "unknown" ? "unknown" : "unsent";
+
 /** The realm functions this site signs: owner and approver actions, and Pay on the shop page. */
 export type Func = ClientFunc;
 

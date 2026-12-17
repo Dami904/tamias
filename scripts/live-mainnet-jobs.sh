@@ -44,8 +44,11 @@ evalr() { query vm/qeval "$P.$1"; }
 balance() {
   local out
   out=$(gnokey query "bank/balances/$1" -remote "$RPC" 2>&1) || die "could not read a balance"
-  out=$(printf '%s\n' "$out" | sed -n 's/^data: "\([0-9]*\)ugnot".*/\1/p' | tail -1)
-  echo "${out:-0}"
+  out=$(printf '%s\n' "$out" | sed -n 's/^data: *//p' | tail -1 | tr -d '"')
+  # Coins as in "5foo,100ugnot"; an account that holds nothing answers "".
+  [ -z "$out" ] && { echo 0; return; }
+  [[ "$out" =~ ^[0-9]+[a-zA-Z][^,]*(,[0-9]+[a-zA-Z][^,]*)*$ ]] || die "unexpected balance answer for $1"
+  if [[ "$out" =~ (^|,)([0-9]+)ugnot(,|$) ]]; then echo "${BASH_REMATCH[2]}"; else echo 0; fi
 }
 # The id of the owner's job with this title, or nothing.
 job_id() {
@@ -54,7 +57,12 @@ job_id() {
   case "$page" in "# Jobs"*) ;; *) die "unexpected answer for the owner's page" ;; esac
   printf '%s\n' "$page" | { grep -F "| $1 |" || true; } | sed -n 's/^| \[\([0-9]*\)\].*/\1/p' | head -1
 }
-status_of() { local page; page=$(render "job/$1") || exit 1; printf '%s\n' "$page" | sed -n 's/.*status \*\*\([a-z]*\)\*\*.*/\1/p' | head -1; }
+status_of() {
+  local page st; page=$(render "job/$1") || exit 1
+  st=$(printf '%s\n' "$page" | sed -n 's/.*status \*\*\([a-z]*\)\*\*.*/\1/p' | head -1)
+  [ -n "$st" ] || die "could not read the status of job $1"
+  echo "$st"
+}
 on_job() { local page; page=$(render "job/$1") || exit 1; printf '%s\n' "$page" | grep -q -- "$2"; }
 deposited() { local out; out=$(evalr "Totals($1)") || exit 1; printf '%s\n' "$out" | sed -n 's/^(\([0-9]*\) int64)$/\1/p' | head -1; }
 # "STATE" of a payment, empty if there is none.

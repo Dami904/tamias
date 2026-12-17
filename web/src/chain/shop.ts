@@ -25,7 +25,7 @@ export interface Offer {
 export interface Pending extends Offer {
   job?: number | undefined;
   agent?: string;
-  /** Unix ms when a payment may first have been sent. From then on the job and agent are fixed. */
+  /** Unix ms when a payment may last have been sent. From then on the job and agent are fixed. */
   sentAt?: number | undefined;
   /** Set once the shop has handed the item over. */
   content?: string;
@@ -48,6 +48,27 @@ export function withBuyer(p: Pending, job: number, agent: string): Pending {
     throw new ShopError(`This offer may already be paid from job ${p.job}. Check that payment first.`);
   }
   return { ...p, job, agent };
+}
+
+/** How long after a send a transaction that isn't on-chain is taken as never landing (blocks take seconds). */
+export const RELEASE_AFTER_MS = 2 * 60_000;
+
+/**
+ * Unlocks an offer whose payment never landed, e.g. Adena refused a mistyped
+ * job. Only a chain that answers "no payment" does it: a failed read throws.
+ */
+export async function releaseOffer(
+  p: Pending,
+  readState: () => Promise<string>,
+  now = Date.now(),
+): Promise<Pending> {
+  const wait = (p.sentAt ?? 0) + RELEASE_AFTER_MS - now;
+  if (wait > 0) {
+    throw new ShopError(`The payment may still land. Try again in ${Math.ceil(wait / 1000)} seconds.`);
+  }
+  const state = await readState();
+  if (state) throw new ShopError(`The payment did reach the chain (${state}). Use "I've paid: collect".`);
+  return { ...p, sentAt: undefined };
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -155,7 +176,7 @@ type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 /** Offers in progress, saved before signing so a reload can't lose a paid one. */
 export function pendingStore(storage: Storage, realm: string) {
   const key = (sku: string) => `tamias-shop:${realm}:${sku}`;
-  return {
+  const store = {
     load(sku: string): Pending | null {
       const raw = storage.getItem(key(sku));
       if (!raw) return null;
@@ -174,7 +195,24 @@ export function pendingStore(storage: Storage, realm: string) {
     clear(sku: string): void {
       storage.removeItem(key(sku));
     },
+    /** The saved copy of an offer on screen: another tab may have paid or dropped it since. */
+    current(p: Pending): Pending {
+      const saved = store.load(p.sku);
+      if (saved?.op !== p.op) {
+        throw new ShopError("This offer was dropped or replaced in another tab. Reload this page.");
+      }
+      return saved;
+    },
+    /** Takes back the mark of an attempt that was never sent, unless another tab has sent since. */
+    undoSent(attempt: Pending, before: number | undefined): Pending {
+      const saved = store.current(attempt);
+      if (saved.sentAt !== attempt.sentAt) return saved;
+      const next = { ...saved, sentAt: before };
+      store.save(next);
+      return next;
+    },
   };
+  return store;
 }
 
 /** The same payment as a gnokey command, for an agent key that isn't in Adena. */

@@ -9,6 +9,7 @@ import {
   gnokeyPay,
   pendingStore,
   readCatalog,
+  releaseOffer,
   requestOffer,
   withBuyer,
 } from "../chain/shop";
@@ -178,7 +179,9 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       amount: String(offer.price),
       op: offer.op,
     });
-    const next = withBuyer(offer, input.job, input.agent);
+    const saved = store().current(offer);
+    if (saved.sentAt !== undefined) setP(saved); // shows the lock set in another tab
+    const next = withBuyer(saved, input.job, input.agent);
     keep(next);
     return next;
   }
@@ -202,7 +205,7 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
     guard("Waiting for Adena", async () => {
       const b = buyer(offer);
       if (b.agent !== w.address) throw new Error("Adena can only sign as its own address.");
-      const sending = { ...b, sentAt: b.sentAt ?? Date.now() };
+      const sending = { ...b, sentAt: Date.now() };
       keep(sending); // before signing, so a reload can't offer a second job
       const out = await w.attempt(`Pay ${gnot(b.price)} GNOT to the shop`, "Pay", [
         String(b.job),
@@ -213,8 +216,9 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       ]);
       if (out === "unsent") {
         // Adena never sent this one; an earlier attempt still counts.
-        keep(b);
-        if (b.sentAt === undefined) {
+        const back = store().undoSent(sending, b.sentAt);
+        setP(back);
+        if (back.sentAt === undefined) {
           setStep({ status: "note", note: "The offer is still open.", unsent: true });
           return;
         }
@@ -265,6 +269,18 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       setStep({ status: "note", note: `The shop didn't serve it: ${got.error}. ${got.detail}` });
     }
   }
+
+  /** Frees the job and agent once the chain shows that the payment never landed. */
+  const release = (offer: Pending) =>
+    guard("Reading the receipt", async () => {
+      const cur = store().current(offer);
+      await releaseOffer(
+        cur,
+        async () => (await tamias.receipt(cur.job ?? 0, cur.agent ?? "", cur.op)).state,
+      );
+      setP(store().undoSent(cur, undefined));
+      setStep({ status: "note", note: "That payment never reached the chain. The offer is open again." });
+    });
 
   const collectNow = (offer: Pending) => guard("Reading the receipt", () => collect(buyer(offer), 3));
 
@@ -335,7 +351,10 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       </div>
       {locked && (
         <p className="fine">
-          A payment from job {p.job} may already be on its way, so this offer stays with that job and agent.
+          A payment from job {p.job} may already be on its way, so this offer stays with that job and agent.{" "}
+          <button type="button" className="btn-text" onClick={() => void release(p)} disabled={busy}>
+            It failed: change job or agent
+          </button>
         </p>
       )}
       <div className="form-actions">

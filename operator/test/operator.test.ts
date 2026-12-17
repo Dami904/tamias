@@ -22,6 +22,7 @@ const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
 // A fake chain shared by the shop (receipts) and the operator (reads, signer).
 type Chain = {
   paid: Map<string, bigint>;
+  rejected: Set<string>;
   remaining: bigint;
   nextPay: (op: string, amount: bigint) => PayOutcome;
 };
@@ -34,6 +35,7 @@ let signs: string[];
 beforeEach(async () => {
   chain = {
     paid: new Map(),
+    rejected: new Set(),
     remaining: 2_000_000n,
     nextPay: () => ({ known: true, state: "PAID", reason: "" }),
   };
@@ -91,6 +93,7 @@ function makeTools(over: Partial<Config> = {}) {
   const read = async (expr: string) => {
     if (expr.includes(".Remaining(")) return `(${chain.remaining} int64)`;
     const op = /"([^"]+)"\)$/.exec(expr)?.[1] ?? "";
+    if (chain.rejected.has(op)) return `("REJECTED" string)`;
     return chain.paid.has(op)
       ? `("PAID" string)\n("${SHOP_ADDR}" .uverse.address)\n(${chain.paid.get(op)} int64)`
       : `("" string)\n( .uverse.address)\n(0 int64)`;
@@ -166,6 +169,34 @@ describe("operator tools against the real shop", () => {
     expect((await tools.call("pay", { op })).state).toBe("PAID");
     expect(tools.spentThisRun).toBe(100_000n);
     expect((await tools.call("pay", { op: other })).state).toBe("PAID");
+  });
+
+  it("a held payment uses up the cap until the owner decides", async () => {
+    const { tools, journal } = makeTools({ maxSpend: 250_000n });
+    const offer = async (sku: string) => String((await tools.call("get_offer", { shop: shopUrl, sku })).op);
+    const held = await offer("joke");
+    const again = await offer("joke");
+    const rumour = await offer("rumour");
+    chain.nextPay = () => ({ known: true, state: "PENDING_APPROVAL", reason: "" });
+    expect((await tools.call("pay", { op: held })).state).toBe("PENDING_APPROVAL");
+    expect((await tools.call("pay", { op: again })).error).toContain(held);
+    expect((await tools.call("pay", { op: rumour })).error).toMatch(/local spending cap/);
+    expect((await tools.call("claim", { op: held })).error).toMatch(/approval/);
+
+    // Approved: it is now money spent, once, however often it is collected.
+    chain.paid.set(held, 100_000n);
+    expect((await tools.call("claim", { op: held })).served).toBe(true);
+    expect((await tools.call("claim", { op: held })).served).toBe(true);
+    expect(tools.spentThisRun).toBe(100_000n);
+
+    // Rejected: it frees the cap and the item.
+    expect((await tools.call("pay", { op: again })).state).toBe("PENDING_APPROVAL");
+    chain.rejected.add(again);
+    expect((await tools.call("claim", { op: again })).error).toMatch(/REJECTED/);
+    expect(journal.get(again)?.status).toBe("refused");
+    chain.nextPay = () => ({ known: true, state: "PAID", reason: "" });
+    expect((await tools.call("pay", { op: await offer("joke") })).state).toBe("PAID");
+    expect(tools.spentThisRun).toBe(200_000n);
   });
 
   it("a Tamias refusal is reported and cannot be claimed", async () => {

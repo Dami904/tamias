@@ -128,7 +128,8 @@ the old one.
 - The shop page keeps an offer's claim token in the browser's local storage. Another browser can't collect it, and
   anyone who can read that storage can. Clearing site data after paying loses the pickup; the payment stays on-chain.
 - Once a payment may have been sent, the shop page keeps that offer's job and agent, so it can't be paid again from
-  another job. This is remembered in the browser only, and doesn't cover a payment sent from a terminal.
+  another job, in any tab of that browser. Two minutes later, if the chain shows no such payment, the page can unlock
+  it. The lock lives in the browser only, and doesn't cover a payment sent from a terminal.
 - Paying through Adena from the shop page has not been tried with a real wallet. The offer, check, terminal-payment,
   refusal and collection steps were run end to end on the local chain.
 - The shop's API allows calls from any origin. It has no cookies or sessions, and anyone can ask it for offers.
@@ -141,8 +142,8 @@ the old one.
   marked as untrusted data, and the model can only pay an op from an offer the operator fetched itself. This limits the
   damage of a prompt injection to buying items, from allowed shops, at their listed prices, within every local and
   on-chain cap.
-- A payment with no receipt yet is kept as unknown: it uses up the run's cap, and the same item can't be bought again
-  in that run until a retry of the same op settles it. A new run starts with an empty cap and does not look for
+- A payment with no receipt yet, or one waiting for approval, uses up the run's cap, and the same item can't be bought again
+  in that run until it settles. A new run starts with an empty cap and does not look for
   unsettled payments of an earlier one.
 - The journal is a local JSON file. If it is lost, the claim tokens of paid but uncollected items are lost too, and so
   is the item (the payment itself is still recorded on-chain).
