@@ -66,6 +66,10 @@ agent use + helper limits ≤  the agent's own limit
 ## Demo video
 
 
+https://github.com/user-attachments/assets/5523f192-13c5-4b51-9211-2b9c471a8ca0
+
+
+
 <p align="center"><a href="https://youtu.be/XhIVLR_0HrQ"><img src="https://img.youtube.com/vi/XhIVLR_0HrQ/maxresdefault.jpg" alt="Tamias demo video: an owner sets the rules, an agent buys, a helper is refused, a large purchase is approved, the job is closed" width="640"></a></p>
 
 | Time | Scene |
