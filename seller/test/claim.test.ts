@@ -29,8 +29,12 @@ describe("precheck", () => {
       error: "bad_claim_token",
     });
   });
-  it("already claimed", () => {
-    expect(precheck({ ...offer, claimedAt: 1 }, claim, "joke")).toMatchObject({ status: 409 });
+  it("already claimed: the same buyer may collect again, nobody else", () => {
+    const claimed = { ...offer, claimedAt: 1, claimedJob: "1", claimedAgent: OTHER };
+    expect(precheck(claimed, claim, "joke")).toEqual({ ok: true, again: true });
+    for (const other of [{ job: "2" }, { agent: SHOP }])
+      expect(precheck(claimed, { ...claim, ...other }, "joke")).toMatchObject({ status: 409 });
+    expect(precheck(claimed, { ...claim, token: "guess" }, "joke")).toMatchObject({ status: 403 });
   });
 });
 

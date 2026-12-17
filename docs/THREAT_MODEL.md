@@ -39,7 +39,8 @@ Default deny: an unknown job, agent, payee or approver is always refused.
 
 | Part | Trusted for | If it misbehaves |
 |---|---|---|
-| **Onyx chain and its validators** | Executing the realm correctly | Out of scope: Tamias is only as safe as the chain |
+| **Gno.land and Onyx chains and their validators** | Executing the realm correctly | Out of scope: Tamias is only as safe as the chain |
+| **Web app (Vercel) and the RPC it reads** | Showing the true state, and building the call you sign in Adena | A compromised site or RPC could show a wrong job, or ask Adena to sign a different call. It never holds a key, and before each request it checks that Adena is on the page's chain and account, but a compromised site could skip that. Check the chain, function, arguments and amount in the Adena popup |
 | **RPC node** (read by the shop and operator) | Correct receipts and balances | The shop could serve an item that was not paid. The operator could misread an outcome, but it never pays again on a guess: a payment is keyed by its op id, so a resend returns the first result and moves no coins |
 | **Tavern Shop** | Delivering items after payment | It can take a payment and not deliver. Tamias checks that a payment is allowed, not that a seller delivers |
 | **Operator host** | Holding the agent key and the claim tokens | Whoever controls it is the agent (see the agent row above) |

@@ -23,15 +23,18 @@ export type Config = {
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-function defaultPayCommand(): string[] {
+// The signer must use the realm, RPC and chain this operator reads, so they are
+// passed on the command line (WSL does not inherit the environment).
+function defaultPayCommand(realm: string, rpc: string, chainId: string): string[] {
+  const env = ["env", `TAMIAS_REALM=${realm}`, `GNO_RPC=${rpc}`, `GNO_CHAIN_ID=${chainId}`];
   const script = resolve(repoRoot, "scripts", "live-pay.sh");
   if (process.platform === "win32") {
     const wsl = script
       .replace(/^([A-Za-z]):\\/, (_m, d: string) => `/mnt/${d.toLowerCase()}/`)
       .replaceAll("\\", "/");
-    return ["wsl", "-d", "Ubuntu", "-e", "bash", wsl];
+    return ["wsl", "-d", "Ubuntu", "-e", ...env, "bash", wsl];
   }
-  return ["bash", script];
+  return [...env, "bash", script];
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -42,13 +45,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!REALM_RE.test(realm)) throw new Error("TAMIAS_REALM is not a realm path");
   if (!ADDRESS_RE.test(agent)) throw new Error("AGENT_ADDRESS is not a g1 address");
   if (!/^[1-9][0-9]{0,19}$/.test(job)) throw new Error("TAMIAS_JOB must be a job id");
+  const rpc = env.GNO_RPC ?? "https://rpc.onyx.testnets.gno.land:443";
+  if (env.GNO_RPC && !env.GNO_CHAIN_ID && !env.PAY_COMMAND)
+    throw new Error("GNO_RPC needs GNO_CHAIN_ID, so payments are signed for the chain that is read");
+  const chainId = env.GNO_CHAIN_ID ?? "onyx-1";
   return {
     shops,
     realm,
-    rpc: env.GNO_RPC ?? "https://rpc.onyx.testnets.gno.land:443",
+    rpc,
     job,
     agent,
-    payCommand: env.PAY_COMMAND ? (JSON.parse(env.PAY_COMMAND) as string[]) : defaultPayCommand(),
+    payCommand: env.PAY_COMMAND
+      ? (JSON.parse(env.PAY_COMMAND) as string[])
+      : defaultPayCommand(realm, rpc, chainId),
     maxSpend: BigInt(env.OPERATOR_MAX_SPEND_UGNOT ?? "1000000"),
     maxPrice: BigInt(env.OPERATOR_MAX_PRICE_UGNOT ?? "600000"),
     journalFile: env.OPERATOR_JOURNAL ?? resolve(repoRoot, "operator", "data", "journal.json"),

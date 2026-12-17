@@ -60,7 +60,7 @@ and no function can recover them.
 **Private from browsing, not from the chain.**
 Since v5 the realm's home page lists no jobs, and the web app shows a wallet only the jobs it owns (without a wallet,
 only the project's demo job). But every payment and every refusal, with its memo, amount, payee and reason, can still
-be read by anyone who asks for a job's page or `Receipt`: Onyx is a public chain, and job numbers count up from 1.
+be read by anyone who asks for a job's page or `Receipt`: Gno.land and Onyx are public chains, and job numbers count up from 1.
 Titles, labels and memos are optional; leave them blank or use a reference instead of private text. Hiding amounts
 and payees would need encryption or zero-knowledge proofs.
 
@@ -88,8 +88,10 @@ nothing; approvals, `Close` and the refund still work, and the owner opens a new
 room with refusals (each costs it a fee and storage) until the owner revokes it. A job's page shows only its
 latest 20 decisions; older ones are reachable one at a time at `job/<id>/pay/<seq>`. An agent's page
 (`agent/<addr>`) lists its latest 20 decisions found among each job's latest 200, so an agent that last acted long ago
-in a busy job may show none there. The home page lists every job with
-no paging, so it gets longer (and costlier to render) as jobs are opened.
+in a busy job may show none there.
+
+**Records cost GNOT on mainnet.**
+Each stored decision locked 0.4 to 0.7 GNOT of its caller's key as a storage deposit, refusals included.
 
 **Pay costs more gas as a job gets older (measured), up to the cap.**
 From the 101st decision on, each `Pay` also shrinks an old record (about 4-6M more gas, half the storage deposit; see
@@ -125,6 +127,8 @@ the old one.
 
 - The shop page keeps an offer's claim token in the browser's local storage. Another browser can't collect it, and
   anyone who can read that storage can. Clearing site data after paying loses the pickup; the payment stays on-chain.
+- Once a payment may have been sent, the shop page keeps that offer's job and agent, so it can't be paid again from
+  another job. This is remembered in the browser only, and doesn't cover a payment sent from a terminal.
 - Paying through Adena from the shop page has not been tried with a real wallet. The offer, check, terminal-payment,
   refusal and collection steps were run end to end on the local chain.
 - The shop's API allows calls from any origin. It has no cookies or sessions, and anyone can ask it for offers.
@@ -137,6 +141,9 @@ the old one.
   marked as untrusted data, and the model can only pay an op from an offer the operator fetched itself. This limits the
   damage of a prompt injection to buying items, from allowed shops, at their listed prices, within every local and
   on-chain cap.
+- A payment with no receipt yet is kept as unknown: it uses up the run's cap, and the same item can't be bought again
+  in that run until a retry of the same op settles it. A new run starts with an empty cap and does not look for
+  unsettled payments of an earlier one.
 - The journal is a local JSON file. If it is lost, the claim tokens of paid but uncollected items are lost too, and so
   is the item (the payment itself is still recorded on-chain).
 - If a Gemini model is overloaded, the operator retries it and then moves to the next model in `GEMINI_MODEL`. If every

@@ -9,7 +9,7 @@ import { createShop } from "../../seller/src/server.js";
 import { OfferStore } from "../../seller/src/store.js";
 import { runAgent, runScripted } from "../src/agent.js";
 import { type PayOutcome, type Signer, parsePayOutput } from "../src/chain.js";
-import type { Config } from "../src/config.js";
+import { type Config, loadConfig } from "../src/config.js";
 import { Journal } from "../src/journal.js";
 import { type Content, GeminiModel, type Model } from "../src/llm.js";
 import { ShopClient } from "../src/shop.js";
@@ -147,12 +147,25 @@ describe("operator tools against the real shop", () => {
     };
     expect((await tools.call("pay", { op })).state).toBe("PAID");
     expect(journal.get(op)?.status).toBe("paid");
+  });
 
-    // The tx never landed: the offer stays payable.
-    const o2 = await tools.call("get_offer", { shop: shopUrl, sku: "joke" });
-    chain.nextPay = () => ({ known: false, detail: "out of gas" });
-    expect((await tools.call("pay", { op: String(o2.op) })).state).toBe("NOT_SENT");
-    expect(journal.get(String(o2.op))?.status).toBe("offered");
+  it("no receipt yet is unknown: it counts as spent, blocks a second buy, and the same op settles it", async () => {
+    const { tools, journal } = makeTools({ maxSpend: 250_000n });
+    const op = String((await tools.call("get_offer", { shop: shopUrl, sku: "joke" })).op);
+    const other = String((await tools.call("get_offer", { shop: shopUrl, sku: "joke" })).op);
+    const rumour = String((await tools.call("get_offer", { shop: shopUrl, sku: "rumour" })).op);
+    chain.nextPay = () => ({ known: false, detail: "timed out" });
+    expect((await tools.call("pay", { op })).state).toBe("UNKNOWN");
+    expect(journal.get(op)?.status).toBe("unknown");
+    // It may still land, so neither the same item again nor the cap it uses up.
+    expect((await tools.call("pay", { op: other })).error).toContain(op);
+    expect((await tools.call("pay", { op: rumour })).error).toMatch(/local spending cap/);
+    expect(signs).toEqual([op]);
+
+    chain.nextPay = () => ({ known: true, state: "PAID", reason: "" });
+    expect((await tools.call("pay", { op })).state).toBe("PAID");
+    expect(tools.spentThisRun).toBe(100_000n);
+    expect((await tools.call("pay", { op: other })).state).toBe("PAID");
   });
 
   it("a Tamias refusal is reported and cannot be claimed", async () => {
@@ -258,6 +271,20 @@ describe("GeminiModel", () => {
     const fake = (async () => new Response("bad", { status: 400 })) as unknown as typeof fetch;
     const m = new GeminiModel("k", "a,b", "sys", [], fake, 0);
     await expect(m.step([])).rejects.toThrow(/gemini status 400/);
+  });
+});
+
+describe("where the operator signs", () => {
+  const env = { GNO_RPC: "https://rpc.test:443", GNO_CHAIN_ID: "dev", TAMIAS_REALM: "gno.land/r/x/tamias" };
+  it("tells the signer the realm, RPC and chain it reads", () => {
+    const cmd = loadConfig(env).payCommand;
+    expect(cmd).toContain("GNO_RPC=https://rpc.test:443");
+    expect(cmd).toContain("GNO_CHAIN_ID=dev");
+    expect(cmd).toContain("TAMIAS_REALM=gno.land/r/x/tamias");
+  });
+  it("refuses an RPC without its chain id", () => {
+    expect(() => loadConfig({ GNO_RPC: env.GNO_RPC })).toThrow(/GNO_CHAIN_ID/);
+    expect(() => loadConfig({ GNO_RPC: env.GNO_RPC, PAY_COMMAND: '["sign"]' })).not.toThrow();
   });
 });
 

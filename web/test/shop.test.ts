@@ -8,6 +8,7 @@ import {
   pendingStore,
   readCatalog,
   requestOffer,
+  withBuyer,
 } from "../src/chain/shop";
 
 const REALM = "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
@@ -142,6 +143,18 @@ describe("pending purchases", () => {
     expect(pendingStore(s, REALM).load("joke")).toBeNull();
     pendingStore(s, REALM).clear("joke");
     expect(pendingStore(s, REALM).load("joke")).toBeNull();
+  });
+});
+
+describe("who pays an offer", () => {
+  // The realm keys an op by job and agent, so the same offer paid from a second
+  // job is a second payment. Once one may have been sent, the buyer is fixed.
+  it("can change until a payment may have been sent, then not", () => {
+    expect(withBuyer(pending, 3, SHOP)).toMatchObject({ job: 3, agent: SHOP });
+    const sent = { ...pending, sentAt: 1 };
+    expect(withBuyer(sent, 2, AGENT)).toEqual(sent);
+    expect(() => withBuyer(sent, 3, AGENT)).toThrow(ShopError);
+    expect(() => withBuyer(sent, 2, SHOP)).toThrow(ShopError);
   });
 });
 

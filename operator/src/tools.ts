@@ -57,11 +57,20 @@ export type ToolDeps = { cfg: Config; shop: ShopClient; journal: Journal; read: 
 
 export class Tools {
   private spent = 0n; // this run only
+  // Payments sent this run whose outcome is not known. They may still land, so
+  // they use up the cap, and the same item can't be bought under another op.
+  private readonly unsettled = new Map<string, bigint>();
 
   constructor(private readonly d: ToolDeps) {}
 
   get spentThisRun(): bigint {
     return this.spent;
+  }
+
+  private committed(exceptOp?: string): bigint {
+    let sum = this.spent;
+    for (const [op, price] of this.unsettled) if (op !== exceptOp) sum += price;
+    return sum;
   }
 
   async call(name: string, args: Record<string, unknown>): Promise<ToolResult> {
@@ -76,7 +85,7 @@ export class Tools {
             remaining_ugnot: (
               await remaining(this.d.read, this.d.cfg.realm, this.d.cfg.job, this.d.cfg.agent)
             ).toString(),
-            local_cap_left_ugnot: (this.d.cfg.maxSpend - this.spent).toString(),
+            local_cap_left_ugnot: (this.d.cfg.maxSpend - this.committed()).toString(),
           };
         case "pay":
           return await this.pay(str(args.op));
@@ -113,10 +122,16 @@ export class Tools {
     if (p.status === "refused") return { state: "DENIED", reason: p.reason ?? "" };
     const price = BigInt(p.price);
     if (price > this.d.cfg.maxPrice) return { error: `price ${price} is above this operator's per-item cap` };
-    if (this.spent + price > this.d.cfg.maxSpend)
+    for (const other of this.unsettled.keys()) {
+      const q = this.d.journal.get(other);
+      if (other !== op && q?.shop === p.shop && q.sku === p.sku)
+        return { error: `an earlier payment for this item may still land; call pay again with op ${other}` };
+    }
+    if (this.committed(op) + price > this.d.cfg.maxSpend)
       return { error: "this run's local spending cap would be exceeded" };
 
     this.d.journal.update(op, { status: "paying" }); // durable before money can move
+    this.unsettled.set(op, price);
     const out = await this.d.sign(
       this.d.cfg.job,
       op,
@@ -135,17 +150,18 @@ export class Tools {
       try {
         state = await receiptState(this.d.read, this.d.cfg.realm, this.d.cfg.job, this.d.cfg.agent, op);
       } catch {
+        state = "";
+      }
+      // No receipt yet is not "never sent": the transaction may still be on its way.
+      if (state === "") {
         this.d.journal.update(op, { status: "unknown" });
         return {
           state: "UNKNOWN",
-          detail: "payment outcome unknown; safe to call pay again with the same op",
+          detail: `payment outcome unknown; only call pay again with this same op. ${out.detail.slice(0, 200)}`,
         };
       }
-      if (state === "") {
-        this.d.journal.update(op, { status: "offered" });
-        return { state: "NOT_SENT", detail: out.detail.slice(0, 200) };
-      }
     }
+    this.unsettled.delete(op);
     if (state === "PAID") {
       this.spent += price;
       this.d.journal.update(op, { status: "paid" });

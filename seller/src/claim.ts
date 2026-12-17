@@ -10,7 +10,7 @@ const sameHash = (a: string, b: string): boolean =>
 export type Claim = { job: string; agent: string; op: string; token: string };
 
 export type Verdict =
-  | { ok: true }
+  | { ok: true; again?: true } // again: this buyer already collected it
   | { ok: false; status: number; error: string; detail?: string; retryAfterSecs?: number };
 
 // Checks that need no chain read. Run before querying the receipt.
@@ -19,7 +19,12 @@ export function precheck(offer: Offer | undefined, claim: Claim, sku: string): V
   if (offer.sku !== sku) return { ok: false, status: 400, error: "offer_is_for_another_item" };
   if (!sameHash(hashToken(claim.token), offer.tokenHash))
     return { ok: false, status: 403, error: "bad_claim_token" };
-  if (offer.claimedAt !== undefined) return { ok: false, status: 409, error: "already_claimed" };
+  if (offer.claimedAt !== undefined) {
+    // The answer may have been lost on the way, so the buyer who paid can ask again.
+    if (claim.job === offer.claimedJob && claim.agent === offer.claimedAgent)
+      return { ok: true, again: true };
+    return { ok: false, status: 409, error: "already_claimed" };
+  }
   return { ok: true };
 }
 

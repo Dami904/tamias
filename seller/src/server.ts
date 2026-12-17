@@ -3,7 +3,8 @@
 //   GET /                 what this is and how to pay
 //   GET /catalog          items and prices
 //   GET /item/<sku>       without a claim: 402 with an offer (op + private claim token)
-//                         with X-Tamias-Claim: serves the item once the chain shows PAID
+//                         with X-Tamias-Claim: serves the item once the chain shows PAID,
+//                         and again to the same buyer if the answer was lost
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http";
 import { catalog, findItem } from "./catalog.js";
 import { type Verdict, judgeReceipt, parseClaimHeader, precheck } from "./claim.js";
@@ -81,6 +82,12 @@ export function createShop(deps: Deps): Server {
 
     const pre = precheck(store.get(claim.op), claim, item.sku);
     if (!pre.ok) return refuse(res, pre, claim.op);
+    const serve = () =>
+      send(res, 200, { item: item.name, content: item.content, receipt: { job: claim.job, op: claim.op } });
+    if (pre.again) {
+      log("info", "served_again", { op: claim.op, sku: item.sku, job: claim.job, agent: claim.agent });
+      return serve();
+    }
     if (!store.lock(claim.op))
       return refuse(res, { ok: false, status: 409, error: "claim_in_progress" }, claim.op);
     try {
@@ -112,11 +119,7 @@ export function createShop(deps: Deps): Server {
         agent: claim.agent,
         price: item.price,
       });
-      return send(res, 200, {
-        item: item.name,
-        content: item.content,
-        receipt: { job: claim.job, op: claim.op },
-      });
+      return serve();
     } finally {
       store.unlock(claim.op);
     }

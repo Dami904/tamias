@@ -1,9 +1,10 @@
 // Where the explorer reads from: Gno.land mainnet, or the Onyx testnet when the link or the switch says so
 // (network.ts). A build that sets VITE_TAMIAS_RPC or VITE_TAMIAS_CHAIN_ID reads that one chain only, and the
 // other VITE_TAMIAS_* names below override the rest (a local chain sets them all: scripts/dev-seed.sh).
-import { NETWORKS, pickNetwork } from "./network";
+import { NETWORKS, checkOverrides, pickNetwork } from "./network";
 
 const env = import.meta.env;
+checkOverrides(env.VITE_TAMIAS_RPC, env.VITE_TAMIAS_CHAIN_ID); // vite.config.ts fails the build on it too
 
 /** False in a build pointed at its own chain: there is nothing to switch to. */
 export const CAN_SWITCH: boolean = !env.VITE_TAMIAS_RPC && !env.VITE_TAMIAS_CHAIN_ID;
@@ -29,7 +30,7 @@ function chosen() {
 export const NETWORK = CAN_SWITCH ? chosen() : "mainnet";
 const net = NETWORKS[NETWORK];
 
-export const RPC_URL: string = env.VITE_TAMIAS_RPC ?? net.rpc;
+export const RPC_URL: string = env.VITE_TAMIAS_RPC || net.rpc;
 export const REALM: string =
   env.VITE_TAMIAS_REALM ?? "gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5";
 /** The policy package the realm imports; the lab runs its checks read-only. */
@@ -43,7 +44,7 @@ export const GNOWEB: string = env.VITE_TAMIAS_GNOWEB ?? net.gnoweb;
 export const SHOP_URL: string = env.VITE_TAMIAS_SHOP_URL ?? net.shop;
 export const REPO = "https://github.com/Dami904/tamias";
 export const NPM = "https://www.npmjs.com/package/tamias-client";
-export const CHAIN_ID: string = env.VITE_TAMIAS_CHAIN_ID ?? net.chainId;
+export const CHAIN_ID: string = env.VITE_TAMIAS_CHAIN_ID || net.chainId;
 /** False only on mainnet, where the GNOT is real. */
 export const IS_TESTNET: boolean = CHAIN_ID !== "gnoland-1";
 

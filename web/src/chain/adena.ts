@@ -36,7 +36,8 @@ declare global {
 
 export class WalletError extends Error {
   constructor(
-    readonly kind: "missing" | "refused" | "network" | "failed",
+    /** Only "unknown" may have reached the chain; after any other kind nothing was sent. */
+    readonly kind: "missing" | "refused" | "network" | "failed" | "unknown",
     message: string,
   ) {
     super(message);
@@ -87,18 +88,50 @@ export async function connect(): Promise<string> {
   return address;
 }
 
+/**
+ * Adena signs on whatever chain and account it has now, and another tab can
+ * change both after `connect`. The realm path and job numbers exist on both
+ * chains, so the same call would act on a different job: check every time.
+ */
+async function checkReady(caller: string): Promise<void> {
+  const acct = await adena().GetAccount();
+  if (acct.status !== "success" || !acct.data) {
+    throw new WalletError("network", "Adena didn't share its account. Unlock it and try again.");
+  }
+  const { chainId, address } = acct.data;
+  if (chainId === CHAIN_ID && address === caller) return;
+  log("warn", "tx_blocked", { chainId, expected: CHAIN_ID, sameAccount: address === caller });
+  throw new WalletError(
+    "network",
+    chainId === CHAIN_ID
+      ? `Adena is now on ${address}. Switch it back to ${caller}, or reload this page. Nothing was sent.`
+      : `Adena is now on ${chainId}, but this page is on ${CHAIN_ID}. Switch Adena back and try again. Nothing was sent.`,
+  );
+}
+
+const maybeSent = (detail: string) =>
+  new WalletError(
+    "unknown",
+    `${detail.replace(/\.?$/, ".")} It may have been sent anyway: check the job before trying again.`,
+  );
+
 /** Asks Adena to sign and broadcast one call. Resolves with the tx hash. */
 export async function send(msg: MsgCall): Promise<string> {
   const func = msg.value.func as Func;
+  await checkReady(msg.value.caller);
   const { gasWanted, gasFee } = gasFor(func);
   log("info", "tx_requested", { func, args: msg.value.args, send: msg.value.send });
-  const r = await adena().DoContract({ messages: [msg], gasFee, gasWanted, memo: "" });
+  let r: AdenaReply<{ hash?: string }>;
+  try {
+    r = await adena().DoContract({ messages: [msg], gasFee, gasWanted, memo: "" });
+  } catch (e) {
+    log("error", "tx_unknown", { func, error: String(e) });
+    throw maybeSent("Adena stopped answering");
+  }
   if (r.status !== "success") {
     log("error", "tx_failed", { func, code: r.code, type: r.type, message: r.message });
-    throw new WalletError(
-      r.type === "TRANSACTION_REJECTED" ? "refused" : "failed",
-      r.message ?? "The call failed.",
-    );
+    if (r.type === "TRANSACTION_REJECTED") throw new WalletError("refused", r.message ?? "Declined.");
+    throw maybeSent(r.message || "The call failed");
   }
   log("info", "tx_sent", { func, hash: r.data?.hash });
   return r.data?.hash ?? "";

@@ -25,7 +25,9 @@ export interface Offer {
 export interface Pending extends Offer {
   job?: number | undefined;
   agent?: string;
-  /** Set once the shop has handed the item over; it serves each offer once. */
+  /** Unix ms when a payment may first have been sent. From then on the job and agent are fixed. */
+  sentAt?: number | undefined;
+  /** Set once the shop has handed the item over. */
   content?: string;
 }
 
@@ -34,6 +36,18 @@ export class ShopError extends Error {
     super(message);
     this.name = "ShopError";
   }
+}
+
+/**
+ * The offer with its buyer filled in. The realm pays an op once per job and
+ * agent, so paying the same offer from another one would pay it twice: once a
+ * payment may have been sent, the buyer can't change.
+ */
+export function withBuyer(p: Pending, job: number, agent: string): Pending {
+  if (p.sentAt !== undefined && (p.job !== job || p.agent !== agent)) {
+    throw new ShopError(`This offer may already be paid from job ${p.job}. Check that payment first.`);
+  }
+  return { ...p, job, agent };
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;

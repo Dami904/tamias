@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/Dami904/tamias/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Dami904/tamias/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="#tests"><img alt="tests: 264 passing" src="https://img.shields.io/badge/tests-264%20passing-brightgreen"></a>
+  <a href="#tests"><img alt="tests: 275 passing" src="https://img.shields.io/badge/tests-275%20passing-brightgreen"></a>
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Gno.land mainnet" src="https://img.shields.io/badge/live-Gno.land%20mainnet-blue"></a>
   <a href="https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5"><img alt="live on Onyx testnet" src="https://img.shields.io/badge/live-Onyx%20testnet-blue"></a>
@@ -115,7 +115,7 @@ first request after it has been idle takes about a minute.
 
 | | |
 |---|---|
-| Tests | **264 passing**: 64 Gno (50 unit + 14 filetests), 200 TypeScript |
+| Tests | **275 passing**: 64 Gno (50 unit + 14 filetests), 211 TypeScript |
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Mainnet proof | 31 transactions from one script (29 realm calls, 2 transfers to fund keys), each with its hash in [docs/MAINNET-LOG.md](docs/MAINNET-LOG.md) |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
@@ -590,11 +590,11 @@ return Paid, ""
 | [attack_test.gno](gno/r/tamias/attack_test.gno) | 5 | Replay with different terms, `MaxInt64`/`MinInt64` amounts, Markdown injection in pages, bounded lists, junk denoms |
 | [history_test.gno](gno/r/tamias/history_test.gno) | 7 | Old records shrink to receipts that still answer replays; held payments are never compacted; the 10,000-decision cap; real reasons at the cap; per-agent-tree refusal budget; revoked agents not stored; Close after compaction |
 | `z1`–`z14` [filetests](gno/r/tamias) | 14 | Owner-only calls, closed jobs, bad denoms, funding through another realm, overflow, exact events and storage of `Pay` and `Approve` |
-| [seller/test](seller/test) | 44 | 402 offers, claim tokens, receipt parsing, browser preflight; an unreadable receipt is "unavailable", never "unpaid" |
-| [operator/test](operator/test) | 13 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain, Gemini fallback |
+| [seller/test](seller/test) | 44 | 402 offers, claim tokens, a lost answer can be collected again by the same buyer only, receipt parsing, browser preflight; an unreadable receipt is "unavailable", never "unpaid" |
+| [operator/test](operator/test) | 16 | The model cannot pay an op it made up, injected shop text cannot make it pay, spend caps, unknown outcomes read back from the chain and counted as spent until settled, Gemini fallback |
 | [client/test](client/test) | 105 | Parsing the realm's pages exactly (and refusing anything else), the check rail against `policy.gno`, advice for every code the realm can return (read from its Gno source), the lab's 16 expression-injection attempts refused, its verdicts in `Pay`'s order, the exact `MsgCall` for `Pay` and `Approve`, a wallet sees only its own jobs and approvals |
-| [web/test](web/test) | 38 | Which chain a link opens (never one chain's settings with the other's), routes, the exact `MsgCall` sent to Adena, malformed arguments refused before signing, amounts and dates, delegation only when the owner ticks it, shop offers that don't match the realm or listed price refused before signing |
-| **Total** | **264** | 64 Gno, 200 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
+| [web/test](web/test) | 46 | Which chain a link opens (never one chain's settings with the other's), routes, the exact `MsgCall` sent to Adena, no signature request while Adena is on another chain or account, malformed arguments refused before signing, amounts and dates, delegation only when the owner ticks it, shop offers that don't match the realm or listed price refused before signing |
+| **Total** | **275** | 64 Gno, 211 TypeScript (plus 2 live lab tests that run only with `LIVE_ONYX=1`) |
 
 ### Tested, not claimed
 
@@ -616,13 +616,14 @@ return Paid, ""
 
 ```bash
 bash scripts/test.sh                                         # gno fmt, gno lint, checklist patterns, gno test
+bash scripts/test-chain-scripts.sh                           # guards of the scripts that spend GNOT, against a stub gnokey
 pnpm lint && pnpm typecheck && pnpm test && pnpm build       # TypeScript
 ```
 
-Both run in [CI](.github/workflows/ci.yml) on every push, with the gno binary pinned to v1.8.0 and checksum-checked.
+All of them run in [CI](.github/workflows/ci.yml) on every push, with the gno binary pinned to v1.8.0 and checksum-checked.
 The TypeScript tests use a fake chain and a fake model; the realm tests run the real realm code in Gno's test VM. Every
 on-chain result in this README comes from Gno.land mainnet or the Onyx testnet, not from a fake. The realm tests check that the realm holds at least
-what it owes after their payment sequences (24 such checks), and the newer guards were checked by deleting them and watching a test fail. The Gno security checklist, case by case: [docs/SECURITY.md](docs/SECURITY.md).
+what it owes after their payment sequences (33 such checks), and the newer guards were checked by deleting them and watching a test fail. The Gno security checklist, case by case: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Engineering decisions
 
@@ -659,7 +660,7 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 
 - **Staged on mainnet:** jobs 1 to 3 were run by [scripts/live-mainnet-jobs.sh](scripts/live-mainnet-jobs.sh) with our
   own keys, and the refusals were triggered on purpose. [Job 4](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/4), the demo video's, was opened, funded, approved
-  and closed from Adena; its agent's steps were run by our scripts, the refusal on purpose.
+  and closed from Adena; its agent's steps were run by our recording scripts (not in the repo), the refusal on purpose.
 - **Staged on Onyx:** job 1 (on v4 and again on v5) was run by [scripts/live-proof.sh](scripts/live-proof.sh) and job 2 was opened by
   [scripts/live-seed.sh](scripts/live-seed.sh), and their refusals were triggered on purpose: a helper asks beyond
   its 0.1 GNOT limit, a 2 GNOT payment meets a 1.5 GNOT cap, 0.1 GNOT goes to an unlisted payee, and a payment is sent
@@ -742,7 +743,7 @@ opened, funded, given its agent and shop, approved and closed from it. On mainne
 [demo video](#demo-video) was signed the same way.
 
 The **mainnet / testnet** switch in the header picks the chain, and a link can name it with `?net=onyx` or
-`?net=mainnet`. The choice lasts for the browser tab. A build that sets `VITE_TAMIAS_RPC` or `VITE_TAMIAS_CHAIN_ID`
+`?net=mainnet`. The choice lasts for the browser tab. A build that sets `VITE_TAMIAS_RPC` and `VITE_TAMIAS_CHAIN_ID` (both or neither)
 (the local Docker chain does) reads that one chain and shows no switch.
 
 The check rail is worked out from the stored state and reason (the checks stop at the first failure), so it also works on

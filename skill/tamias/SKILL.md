@@ -66,8 +66,8 @@ The call returns `(state, reason)`:
 
 Every reason, and what to do next. **Retryable** means a *new* op may pass later without anyone changing the rules;
 the same op always returns its stored result. A refusal is the owner's rule working, not an error to fix: report it,
-and leave changing the rules to the owner. The web app and the `tamias` client read the same table
-(`web/src/chain/advice.ts`); a test fails if it and the realm disagree.
+and leave changing the rules to the owner. The web app and the `tamias-client` package read the same table
+(`client/src/advice.ts`); a test fails if it and the realm disagree.
 
 | Reason | Retryable | Waits on | What to do |
 |---|---|---|---|

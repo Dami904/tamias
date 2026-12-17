@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NETWORKS, pickNetwork, switchPath } from "../src/network";
+import { NETWORKS, checkOverrides, pickNetwork, switchPath } from "../src/network";
 
 describe("which network the site reads", () => {
   it("is mainnet unless asked otherwise", () => {
@@ -27,6 +27,13 @@ describe("which network the site reads", () => {
     // The hosted shop reads Onyx, so a mainnet buyer must never be offered it.
     expect(NETWORKS.mainnet.shop).toBe("");
     expect(NETWORKS.onyx.shop).not.toBe("");
+  });
+
+  it("refuses a build that names an RPC without its chain id, or the reverse", () => {
+    expect(() => checkOverrides(undefined, undefined)).not.toThrow();
+    expect(() => checkOverrides("http://localhost:26657", "dev")).not.toThrow();
+    expect(() => checkOverrides("https://rpc.onyx.testnets.gno.land:443", undefined)).toThrow(/CHAIN_ID/);
+    expect(() => checkOverrides("", "dev")).toThrow(/RPC/);
   });
 
   it("switches without carrying a job number to the other chain", () => {

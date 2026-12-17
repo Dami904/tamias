@@ -52,6 +52,12 @@ export function pickNetwork(search: string, stored: string | null): Network {
   return isNetwork(stored) ? stored : "mainnet";
 }
 
+/** A build's own RPC and chain id come together: one alone would read one chain and sign on another. */
+export function checkOverrides(rpc: string | undefined, chainId: string | undefined): void {
+  if (!rpc && chainId) throw new Error("VITE_TAMIAS_CHAIN_ID is set without VITE_TAMIAS_RPC");
+  if (rpc && !chainId) throw new Error("VITE_TAMIAS_RPC is set without VITE_TAMIAS_CHAIN_ID");
+}
+
 /** Where the switch leads. A job page goes to the desk: job numbers are per chain. */
 export function switchPath(pathname: string, to: Network): string {
   const path = pathname.startsWith("/app/job/") ? "/app" : pathname;

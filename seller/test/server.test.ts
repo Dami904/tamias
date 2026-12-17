@@ -47,7 +47,7 @@ const paid = (amount: bigint): ReceiptResult => ({
 });
 
 describe("Tavern Shop flow", () => {
-  it("402 offer, then serves exactly once after PAID", async () => {
+  it("402 offer, then serves after PAID, and again if the answer was lost", async () => {
     const chain: Chain = { result: { kind: "ok", receipt: { state: "", payee: "", amount: 0n } }, calls: 0 };
     const { server, base } = await start(chain);
     close = () => server.close();
@@ -81,9 +81,15 @@ describe("Tavern Shop flow", () => {
     expect(r.status).toBe(200);
     expect(((await r.json()) as { content: string }).content).toMatch(/gnome/);
 
-    // Same claim again: refused without even asking the chain.
+    // Same claim again (the first answer may never have arrived): the same item,
+    // without asking the chain. From another job it is refused.
     const before = chain.calls;
     r = await fetch(`${base}/item/joke`, { headers: { "x-tamias-claim": claim } });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { content: string }).content).toMatch(/gnome/);
+    r = await fetch(`${base}/item/joke`, {
+      headers: { "x-tamias-claim": claim.replace("job=1", "job=2") },
+    });
     expect(r.status).toBe(409);
     expect(chain.calls).toBe(before);
   });

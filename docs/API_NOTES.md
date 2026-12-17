@@ -108,7 +108,8 @@ A paying call costs about 0.015 GNOT in fees at the floor price plus its storage
 2. Claim before paying → 402 `not_paid`.
 3. Agent `Pay` through Tamias → `PAID`, 16,367,545 gas (tx `mzvyUyRZbjFV1iPsARmoppH6LjrHOuVNCtbB6wJMcaE=`).
 4. Claim → 200, item served.
-5. Same claim again → 409 `already_claimed`.
+5. Same claim again → 409 `already_claimed`. (Since Dec 17 the same job, agent and token get the item again, in case
+   the first answer was lost; any other job or agent still gets the 409.)
 6. Public op without the token → 403 `bad_claim_token`.
 
 Notes from the run:

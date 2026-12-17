@@ -31,6 +31,9 @@ fi
 
 # ---- reading the chain ----
 # A failed query stops the script: "could not read" must never look like "not done yet".
+# `die` inside $(...) only ends that subshell, and `set -e` is off inside tests and
+# `||`, so every read is assigned on its own line, ending in `|| exit 1`.
+# scripts/test-chain-scripts.sh checks this.
 query() { # path data
   local out
   out=$(gnokey query "$1" -data "$2" -remote "$RPC" 2>&1) || die "could not read the chain ($1 $2): $(echo "$out" | tail -2)"
@@ -47,16 +50,18 @@ balance() {
 # The id of the owner's job with this title, or nothing.
 job_id() {
   local page
-  page=$(render "owner/$OWNER")
+  page=$(render "owner/$OWNER") || exit 1
+  case "$page" in "# Jobs"*) ;; *) die "unexpected answer for the owner's page" ;; esac
   printf '%s\n' "$page" | { grep -F "| $1 |" || true; } | sed -n 's/^| \[\([0-9]*\)\].*/\1/p' | head -1
 }
-status_of() { local page; page=$(render "job/$1"); printf '%s\n' "$page" | sed -n 's/.*status \*\*\([a-z]*\)\*\*.*/\1/p' | head -1; }
-on_job() { local page; page=$(render "job/$1"); printf '%s\n' "$page" | grep -q -- "$2"; }
-deposited() { local out; out=$(evalr "Totals($1)"); printf '%s\n' "$out" | sed -n 's/^(\([0-9]*\) int64)$/\1/p' | head -1; }
+status_of() { local page; page=$(render "job/$1") || exit 1; printf '%s\n' "$page" | sed -n 's/.*status \*\*\([a-z]*\)\*\*.*/\1/p' | head -1; }
+on_job() { local page; page=$(render "job/$1") || exit 1; printf '%s\n' "$page" | grep -q -- "$2"; }
+deposited() { local out; out=$(evalr "Totals($1)") || exit 1; printf '%s\n' "$out" | sed -n 's/^(\([0-9]*\) int64)$/\1/p' | head -1; }
 # "STATE" of a payment, empty if there is none.
 state_of() { # job agent op
   local out
-  out=$(evalr "Receipt($1, \"$2\", \"$3\")")
+  out=$(evalr "Receipt($1, \"$2\", \"$3\")") || exit 1
+  printf '%s\n' "$out" | grep -q '^("[A-Z_]*" string)$' || die "unexpected Receipt answer for $3"
   printf '%s\n' "$out" | sed -n 's/^("\([A-Z_]*\)" string)$/\1/p' | head -1
 }
 
@@ -78,7 +83,7 @@ send_tx() { # step, key, gnokey maketx arguments...
     -home "$KEYDIR" -insecure-password-stdin "$key" <"$PASSFILE" 2>&1) || rc=$?
   if [ "$rc" != 0 ] || ! printf '%s\n' "$out" | grep -q 'OK!'; then
     printf '%s\n' "$out" | grep -iE 'error|panic|insufficient' | head -8 >&2
-    die "\"$step\" did not go through. Run the script again: it checks the chain before resending."
+    die "\"$step\" did not go through. It may still land: wait a minute, then run the script again. It checks the chain before resending."
   fi
   record "$step" "$out"
 }
@@ -92,22 +97,25 @@ call() { # step, key, func, send, args...
 
 # Sends GNOT only to an account that has none, so a re-run never tops up twice.
 fund_key() { # name address ugnot
-  if [ "$(balance "$2")" != 0 ]; then echo "== $1 key already has GNOT"; return; fi
+  local has; has=$(balance "$2") || exit 1
+  if [ "$has" != 0 ]; then echo "== $1 key already has GNOT"; return; fi
   send_tx "Owner sends $(awk "BEGIN{print $3/1000000}") GNOT to the $1 key for fees and storage" owner \
     send -to "$2" -send "${3}ugnot" -gas-fee 11000ugnot -gas-wanted 10000000
 }
 
 open_job() { # title budget cap windowMax mode threshold; sets ID
-  ID=$(job_id "$1")
+  ID=$(job_id "$1") || exit 1
   if [ -z "$ID" ]; then
     call "Open job \"$1\"" owner OpenJob "" "$1" "$2" "$3" "$4" 3600 0 "$5" "$6" 0
-    ID=$(job_id "$1")
+    ID=$(job_id "$1") || exit 1
     [ -n "$ID" ] || die "job \"$1\" was opened but is not on the owner's page"
   fi
   echo "== job $ID: $1"
 }
 fund_job() { # id ugnot
-  [ "$(deposited "$1")" != 0 ] || call "Job $1: fund with $(awk "BEGIN{print $2/1000000}") GNOT" owner Fund "${2}ugnot" "$1"
+  local has; has=$(deposited "$1") || exit 1
+  [ -n "$has" ] || die "could not read the deposit of job $1"
+  [ "$has" != 0 ] || call "Job $1: fund with $(awk "BEGIN{print $2/1000000}") GNOT" owner Fund "${2}ugnot" "$1"
 }
 add_agent() { # id limit canDelegate label
   on_job "$1" "$AGENT" || call "Job $1: add the agent (limit $(awk "BEGIN{print $2/1000000}") GNOT)" owner AddAgent "" "$1" "$AGENT" "$2" "$3" "$4"
@@ -118,10 +126,10 @@ add_shop() { # id
 # Pays (or is refused) and checks the realm answered as this demo expects.
 pay() { # step id key agentAddr op payee ugnot memo expected
   local step=$1 id=$2 key=$3 who=$4 op=$5 payee=$6 amount=$7 memo=$8 want=$9 got
-  got=$(state_of "$id" "$who" "$op")
+  got=$(state_of "$id" "$who" "$op") || exit 1
   if [ -z "$got" ]; then
     call "Job $id: $step" "$key" Pay "" "$id" "$op" "$payee" "$amount" "$memo"
-    got=$(state_of "$id" "$who" "$op")
+    got=$(state_of "$id" "$who" "$op") || exit 1
   fi
   case "$got" in
     "$want") ;;
@@ -132,10 +140,11 @@ pay() { # step id key agentAddr op payee ugnot memo expected
 
 # ---- confirm ----
 echo "Chain $CHAIN ($RPC)"
-echo "Owner $OWNER has $(awk "BEGIN{print $(balance "$OWNER")/1000000}") GNOT"
-FIRST=$(job_id "Tavern restock")
+HAS=$(balance "$OWNER") || exit 1
+echo "Owner $OWNER has $(awk "BEGIN{print $HAS/1000000}") GNOT"
+FIRST=$(job_id "Tavern restock") || exit 1
 if [ -z "$FIRST" ]; then
-  [ "$(balance "$OWNER")" -ge 20000000 ] || die "the owner needs at least 20 GNOT to start"
+  [ "$HAS" -ge 20000000 ] || die "the owner needs at least 20 GNOT to start"
 fi
 if [ "$CHAIN" = gnoland-1 ]; then
   cat <<EOF
@@ -154,11 +163,13 @@ fund_key helper "$HELPER" 1500000
 
 # ---- job 1: buying ----
 open_job "Tavern restock" 1000000 500000 1000000 above 300000; J=$ID
-if [ "$(status_of "$J")" != closed ]; then
+ST=$(status_of "$J") || exit 1
+if [ "$ST" != closed ]; then
   fund_job "$J" 1000000
   add_agent "$J" 800000 false "buyer"
   add_shop "$J"
-  if [ -z "$(state_of "$J" "$AGENT" buy-joke)" ]; then
+  GOT=$(state_of "$J" "$AGENT" buy-joke) || exit 1
+  if [ -z "$GOT" ]; then
     pay "the agent buys a joke for 0.1" "$J" agent "$AGENT" buy-joke "$SHOP" 100000 "A tavern joke" PAID
     call "Job $J: the same op id is sent again (nothing moves)" agent Pay "" "$J" buy-joke "$SHOP" 100000 "A tavern joke"
   fi
@@ -168,7 +179,8 @@ fi
 
 # ---- job 2: refusals ----
 open_job "Research sprint" 1000000 300000 1000000 never 0; J=$ID
-if [ "$(status_of "$J")" != closed ]; then
+ST=$(status_of "$J") || exit 1
+if [ "$ST" != closed ]; then
   fund_job "$J" 1000000
   add_agent "$J" 500000 true "researcher"
   add_shop "$J"
@@ -176,8 +188,10 @@ if [ "$(status_of "$J")" != closed ]; then
   pay "the helper asks for 0.2, over its limit" "$J" helper "$HELPER" helper-scrape "$SHOP" 200000 "Bulk scrape" DENIED
   pay "the agent asks for 0.4, over the per-payment cap" "$J" agent "$AGENT" over-cap "$SHOP" 400000 "Premium report" DENIED
   pay "the agent pays an address that is not allow-listed" "$J" agent "$AGENT" unlisted "$HELPER" 100000 "Side deal" DENIED
-  if [ -z "$(state_of "$J" "$AGENT" while-paused)" ]; then
-    [ "$(status_of "$J")" = paused ] || call "Job $J: the owner pauses the job" owner Pause "" "$J"
+  GOT=$(state_of "$J" "$AGENT" while-paused) || exit 1
+  if [ -z "$GOT" ]; then
+    ST=$(status_of "$J") || exit 1
+    [ "$ST" = paused ] || call "Job $J: the owner pauses the job" owner Pause "" "$J"
   fi
   pay "the agent asks while the job is paused" "$J" agent "$AGENT" while-paused "$SHOP" 100000 "A snack" DENIED
   call "Job $J: close, and the unspent 1 GNOT comes back" owner Close "" "$J"
@@ -189,12 +203,14 @@ fund_job "$J" 1000000
 add_agent "$J" 1500000 false "analyst"
 add_shop "$J"
 # Held payments wait 30 days instead of one, so one can still be seen waiting.
-if [ -z "$(state_of "$J" "$AGENT" interview-2)" ]; then
+GOT=$(state_of "$J" "$AGENT" interview-2) || exit 1
+if [ -z "$GOT" ]; then
   call "Job $J: held payments wait up to 30 days" owner SetApprovalWindow "" "$J" 2592000
 fi
 pay "the agent buys a dataset for 0.2" "$J" agent "$AGENT" dataset "$SHOP" 200000 "Validator uptime dataset" PAID
 pay "the agent asks for 0.4, above the approval threshold" "$J" agent "$AGENT" interview-1 "$SHOP" 400000 "Expert interview" PENDING_APPROVAL
-if [ "$(state_of "$J" "$AGENT" interview-1)" = PENDING_APPROVAL ]; then
+GOT=$(state_of "$J" "$AGENT" interview-1) || exit 1
+if [ "$GOT" = PENDING_APPROVAL ]; then
   call "Job $J: the owner approves the 0.4 payment" owner Approve "" "$J" "$AGENT" interview-1
 fi
 pay "the agent asks for 1.0, more than its limit has left" "$J" agent "$AGENT" big-report "$SHOP" 1000000 "Full market report" DENIED

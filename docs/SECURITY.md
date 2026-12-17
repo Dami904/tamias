@@ -1,7 +1,7 @@
 # Security review
 
 What this covers: the realm `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5` (deployed at height
-1619357, Dec 4 2026; v5 is v4 plus a home page that lists no jobs and an `owner/<address>` page; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
+1619357 on Onyx, Dec 4 2026, and at height 2325255 on Gno.land mainnet, Dec 16 2026; v5 is v4 plus a home page that lists no jobs and an `owner/<address>` page; v3 at 1598554 has the same checklist fixes, v2 predates cases 2 and 11) and its rules package
 `.../p/.../tamias/policy/v2`, checked against Gno's own review checklist for realms
 ([`docs/resources/gno-ai-contract-review.md`](https://github.com/gnolang/gno/blob/v1.8.0/docs/resources/gno-ai-contract-review.md),
 v1.8.0, the release Onyx runs), and our own list of attacks, written before the build. Who is trusted and what each
@@ -35,7 +35,7 @@ a time, and the suite failed each time. Its two minor findings, both about stora
 
 | Invariant | How it is held | Checked by |
 |---|---|---|
-| No coin leaves except a payment that passed every rule, or the owner's refund on `Close` | Coins leave only in `send`, called last in `Pay` (after `policy.Evaluate`), `Approve` (after the re-checks and `policy.Recount`) and `Close` (`owed()` to the owner) | Every realm test ends with `solvent(t, id)`; `TestPayAndRefusals`, `TestApprovals`, `TestPauseAndClose` |
+| No coin leaves except a payment that passed every rule, or the owner's refund on `Close` | Coins leave only in `send`, called last in `Pay` (after `policy.Evaluate`), `Approve` (after the re-checks and `policy.Recount`) and `Close` (`owed()` to the owner) | The realm tests that move coins check `solvent(t, id)`; `TestPayAndRefusals`, `TestApprovals`, `TestPauseAndClose` |
 | Realm balance ≥ what jobs are owed | Money enters only through `Fund`, credited with exactly what the MsgCall carried; stray coins are never credited | `solvent()`; `TestStrayCoinsNotCredited`; `Solvency()` on-chain |
 | Spent + reserved ≤ budget and ≤ deposited; an agent's use plus carved helpers ≤ its limit | Every limit check is `amount > max - used` (no overflow); reservations count at hold time; strict carving | `solvent()`; `TestHugeAmounts`; `p/policy` tests |
 | Default deny | Unknown job panics; unknown agent, payee, removed payee, or the realm itself is refused | `TestPayAndRefusals`; `z4_realm_payee` |

@@ -2,7 +2,7 @@
   "name": "@tamias/web",
   "private": true,
   "type": "module",
-  "description": "Tamias web: a static explorer that reads jobs, decisions and receipts straight from the realm on Onyx",
+  "description": "Tamias web: a static explorer that reads jobs, decisions and receipts straight from the realm on Gno.land mainnet or Onyx",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

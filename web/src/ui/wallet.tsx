@@ -1,5 +1,9 @@
 import { type ReactNode, createContext, useCallback, useContext, useState } from "react";
 import { type Func, WalletError, call, connect, send } from "../chain/adena";
+import { log } from "../log";
+
+/** "unsent" is certain; "unknown" may have reached the chain. */
+export type SendOutcome = "sent" | "unsent" | "unknown";
 
 type TxState =
   | { status: "idle" }
@@ -15,6 +19,8 @@ interface Wallet {
   connect: () => Promise<void>;
   /** Signs one realm call in Adena. Resolves true once it is broadcast. */
   run: (what: string, func: Func, args: string[], sendUgnot?: bigint) => Promise<boolean>;
+  /** The same, telling a call that was never sent from one that may have been. */
+  attempt: (what: string, func: Func, args: string[], sendUgnot?: bigint) => Promise<SendOutcome>;
   clearTx: () => void;
 }
 
@@ -38,18 +44,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const run = useCallback(
-    async (what: string, func: Func, args: string[], sendUgnot = 0n) => {
+  const attempt = useCallback(
+    async (what: string, func: Func, args: string[], sendUgnot = 0n): Promise<SendOutcome> => {
       if (!address) {
         setTx({ status: "error", what, error: "Connect Adena first." });
-        return false;
+        return "unsent";
       }
       setTx({ status: "busy", what });
       try {
         const hash = await send(call(address, func, args, sendUgnot));
         setTx({ status: "done", what, hash });
-        return true;
+        return "sent";
       } catch (e) {
+        log("warn", "tx_not_confirmed", { func, error: String(e) });
         const msg =
           e instanceof WalletError && e.kind === "refused"
             ? "You declined it in Adena. Nothing was sent."
@@ -57,16 +64,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
               ? e.message
               : String(e);
         setTx({ status: "error", what, error: msg });
-        return false;
+        return e instanceof WalletError && e.kind === "unknown" ? "unknown" : "unsent";
       }
     },
     [address],
   );
 
+  const run = useCallback(
+    async (what: string, func: Func, args: string[], sendUgnot = 0n) =>
+      (await attempt(what, func, args, sendUgnot)) === "sent",
+    [attempt],
+  );
+
   const clearTx = useCallback(() => setTx({ status: "idle" }), []);
 
   return (
-    <Ctx.Provider value={{ address, connecting, error, tx, connect: doConnect, run, clearTx }}>
+    <Ctx.Provider value={{ address, connecting, error, tx, connect: doConnect, run, attempt, clearTx }}>
       {children}
     </Ctx.Provider>
   );

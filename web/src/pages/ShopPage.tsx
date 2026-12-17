@@ -10,6 +10,7 @@ import {
   pendingStore,
   readCatalog,
   requestOffer,
+  withBuyer,
 } from "../chain/shop";
 import { tamias } from "../chain/tamias";
 import {
@@ -132,7 +133,7 @@ type Step =
   | { status: "error"; error: string }
   | { status: "checked"; run: LabRun }
   | { status: "receipt"; state: string; reason: string }
-  | { status: "note"; note: string };
+  | { status: "note"; note: string; unsent?: boolean };
 
 function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
   const w = useWallet();
@@ -140,7 +141,8 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
   const [job, setJob] = useState(() => String(p?.job ?? ""));
   const [agent, setAgent] = useState(() => p?.agent ?? "");
   const [step, setStep] = useState<Step>({ status: "idle" });
-  const who = agent || w.address || "";
+  // Once a payment may have been sent, the offer keeps the agent it was sent from.
+  const who = (p?.sentAt !== undefined && p.agent) || agent || w.address || "";
   const busy = step.status === "busy";
 
   const keep = (next: Pending) => {
@@ -176,7 +178,7 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       amount: String(offer.price),
       op: offer.op,
     });
-    const next = { ...offer, job: input.job, agent: input.agent };
+    const next = withBuyer(offer, input.job, input.agent);
     keep(next);
     return next;
   }
@@ -200,15 +202,25 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
     guard("Waiting for Adena", async () => {
       const b = buyer(offer);
       if (b.agent !== w.address) throw new Error("Adena can only sign as its own address.");
-      const sent = await w.run(`Pay ${gnot(b.price)} GNOT to the shop`, "Pay", [
+      const sending = { ...b, sentAt: b.sentAt ?? Date.now() };
+      keep(sending); // before signing, so a reload can't offer a second job
+      const out = await w.attempt(`Pay ${gnot(b.price)} GNOT to the shop`, "Pay", [
         String(b.job),
         b.op,
         b.payee,
         String(b.price),
         "shop-page",
       ]);
-      // Even a failed send may have reached the chain: the receipt decides.
-      await collect(b, sent ? 12 : 2);
+      if (out === "unsent") {
+        // Adena never sent this one; an earlier attempt still counts.
+        keep(b);
+        if (b.sentAt === undefined) {
+          setStep({ status: "note", note: "The offer is still open.", unsent: true });
+          return;
+        }
+      }
+      // A send that failed may have reached the chain: the receipt decides.
+      await collect(out === "unsent" ? b : sending, out === "sent" ? 12 : 2);
     });
 
   async function collect(b: Pending, tries: number) {
@@ -220,7 +232,7 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
     if (!state) {
       setStep({
         status: "note",
-        note: "No payment seen on-chain yet. This is the same offer, so checking again can't pay twice.",
+        note: "No payment seen on-chain yet. Checking again, or paying again from the same job, can't pay twice.",
       });
       return;
     }
@@ -293,6 +305,7 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
   const advice = step.status === "receipt" ? adviceFor(step.state, step.reason) : null;
   // A stored refusal is final for this op: buying again needs a new offer.
   const dead = step.status === "receipt" && step.state !== "PENDING_APPROVAL";
+  const locked = p.sentAt !== undefined;
   const ready = /^[1-9]\d*$/.test(job) && ADDR_RE.test(who);
   return (
     <div className="shop-buy">
@@ -302,18 +315,29 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       <div className="form shop-form">
         <label>
           Your job number
-          <input value={job} inputMode="numeric" onChange={(e) => setJob(e.target.value.trim())} />
+          <input
+            value={job}
+            disabled={locked}
+            inputMode="numeric"
+            onChange={(e) => setJob(e.target.value.trim())}
+          />
         </label>
         <label className="full">
           Agent address
           <input
             value={who}
+            disabled={locked}
             spellCheck={false}
             placeholder="g1…"
             onChange={(e) => setAgent(e.target.value.trim())}
           />
         </label>
       </div>
+      {locked && (
+        <p className="fine">
+          A payment from job {p.job} may already be on its way, so this offer stays with that job and agent.
+        </p>
+      )}
       <div className="form-actions">
         <button type="button" className="btn" onClick={() => void check(p)} disabled={busy || !ready}>
           Check first
@@ -358,6 +382,9 @@ function Purchase({ item, onDone }: { item: Item; onDone: () => void }) {
       <div aria-live="polite">
         {step.status === "busy" && <p>{step.what}…</p>}
         {step.status === "error" && <p className="side-err">{step.error}</p>}
+        {step.status === "note" && step.unsent && w.tx.status === "error" && (
+          <p className="side-err">{w.tx.error}</p>
+        )}
         {step.status === "note" && <p>{step.note}</p>}
         {step.status === "checked" && (
           <p>
