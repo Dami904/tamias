@@ -29,7 +29,7 @@ log.
 **[Live app](https://tamias-gno.vercel.app)** · **[Live realm](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)** · [Demo video](#demo-video) · [What it does](#what-tamias-does) · [Judge in 60 seconds](#judge-in-60-seconds) · [Verify in 30 seconds](#verify-it-yourself-in-30-seconds) · [Live proof](#live-proof-every-scene-on-onyx) ·
 [How a payment works](#how-a-payment-works) · [How it decides](#how-it-decides) · [Limitations](#limitations)
 
-Built for [Gnome Tavern](https://dorahacks.io/) on the Onyx testnet.
+Built for [Gnome Tavern](https://dorahacks.io/) on the Onyx testnet, and [deployed on Gno.land mainnet](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5).
 
 ## What Tamias does
 
@@ -622,7 +622,11 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 
 ## Deployed
 
-Onyx testnet (`onyx-1`, RPC `https://rpc.onyx.testnets.gno.land`). No admin or upgrade keys; each deployment is its own immutable package.
+**Mainnet** (`gnoland-1`, RPC `https://rpc.gno.land`, Dec 16 2026): the realm is
+[`gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5`](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5) and its rules package is
+`gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2`. Same source as Onyx apart from comments; no jobs yet.
+
+**Onyx testnet** (`onyx-1`, RPC `https://rpc.onyx.testnets.gno.land`), where the jobs above ran. No admin or upgrade keys; each deployment is its own immutable package.
 
 | What | Path |
 |---|---|
@@ -671,7 +675,8 @@ older deployments such as v3. A test reads `gno/p/policy/policy.gno` and fails i
 
 ## Limitations
 
-- **Testnet only.** No mainnet deployment.
+- **Mainnet has the code, not the history.** The same v5 source is live on Gno.land mainnet, but no job has run
+  there yet. Every payment shown here, the web app and the shop are on the Onyx testnet.
 - **GNOT only.** GRC20 tokens and other denominations are refused.
 - **Private from browsing, not from the chain.** Each job's budget is its own: only its agents can spend from it and
   only its owner can change it. The realm's home page lists no jobs, and the web app shows a wallet only its own
@@ -719,6 +724,7 @@ scripts/
   dev-keys.sh        throwaway keys for the local chain (docker compose)
   dev-seed.sh        seeds the local chain like Onyx job 2 (docker compose)
   deploy-onyx.sh     deploys a package to Onyx (needs a funded key)
+  deploy-mainnet.sh  deploys to mainnet; the maintainer runs it by hand
   deploy-render.mjs  deploys the Tavern Shop to Render (needs a Render key in .env)
   live-*.sh / .mjs   live runs against Onyx: proof of every scene, seeding, smoke test, pay,
                      shop purchase, making a testnet key

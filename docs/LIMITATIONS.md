@@ -163,5 +163,6 @@ the old one.
 
 ## Not done
 
-- No mainnet deployment.
+- The realm is live on Gno.land mainnet (Dec 16 2026), but no job has run there. The web app, the shop, the operator
+  and the demo scripts still use Onyx.
 - No refund from a payee: Tamias makes sure a payment was allowed, not that the seller delivered.

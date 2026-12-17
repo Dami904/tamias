@@ -300,3 +300,19 @@ Measured while building `client/src/lab.ts` ("Try to break it"):
 - `-add-account <bech32>=<coins>` premines an address. The RPC answers CORS with `Access-Control-Allow-Origin: *`, so
   the web app reads it straight from the browser.
 - gnodev logs its default deployer's recovery phrase at start-up (a public test key). The compose setup never uses it.
+
+## Mainnet deploy (gnoland-1, Dec 16 2026)
+
+`scripts/deploy-mainnet.sh all`, run by the maintainer. Same fee floor (1 ugnot per 1,000 gas), storage price (100 ugnot
+per byte) and `inert` policy as Onyx.
+
+| Package | Height | Gas used | Storage deposit | Tx |
+|---|---|---|---|---|
+| `gno.land/p/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/policy/v2` | 2325248 | 18,671,096 | 3,781,800 ugnot (37,818 B) | `KcSahqLOFJpiaY7p4c/K48ad7z3Jmezqo+pKPCkd7c0=` |
+| `gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5` | 2325255 | 62,852,352 | 6,654,600 ugnot (66,546 B) | `GpFluq2z9Y5a5DtFSPHgbKapLPIAgdkEhwjqxbxy5Yk=` |
+
+- Owner balance: 50,000,000 before, 49,888,000 after sending (fees only), 39,451,600 once live. **The storage deposit is
+  charged when the package is approved, not when it is sent**, on Onyx too.
+- Approval: policy sent 11:56, approved 12:56 UTC (height 2326169), 60 minutes;
+  realm sent 11:57, approved 13:57 UTC (height 2327092), 120 minutes. On Onyx it took under a minute.
+- The chain's copy of every source file matches this repo (`vm/qfile`, blank lines ignored). `Solvency()` is 0 / 0.
