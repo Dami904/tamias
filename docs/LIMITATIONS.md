@@ -163,6 +163,6 @@ the old one.
 
 ## Not done
 
-- On mainnet, only our own scripted jobs have run (docs/MAINNET-LOG.md). The web app reads either chain; the shop,
-  the operator and the other demo scripts use Onyx, and no Adena signing has been done on mainnet.
+- On mainnet, only our own jobs have run (the scripted ones are in docs/MAINNET-LOG.md). The web app reads either chain; the shop,
+  the operator and the other demo scripts use Onyx. On mainnet, Adena signing has been used for one job (job 4).
 - No refund from a payee: Tamias makes sure a payment was allowed, not that the seller delivered.

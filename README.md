@@ -15,7 +15,7 @@
   <a href="https://github.com/gnolang/gno/releases/tag/v1.8.0"><img alt="Gno v1.8.0" src="https://img.shields.io/badge/Gno-v1.8.0-black"></a>
   <a href="https://tamias-gno.vercel.app"><img alt="live app" src="https://img.shields.io/badge/app-tamias--gno.vercel.app-black"></a>
   <a href="https://www.npmjs.com/package/tamias-client"><img alt="npm: tamias-client" src="https://img.shields.io/npm/v/tamias-client?label=tamias-client"></a>
-  <a href="https://youtu.be/Dg0jnjrz9m0"><img alt="demo video" src="https://img.shields.io/badge/demo-video-red"></a>
+  <a href="https://youtu.be/XhIVLR_0HrQ"><img alt="demo video" src="https://img.shields.io/badge/demo-video-red"></a>
 </p>
 
 **Giving an AI agent a wallet is easy. Being able to say, afterwards, exactly what it was allowed to spend, what it
@@ -31,8 +31,9 @@ log.
 [How a payment works](#how-a-payment-works) · [How it decides](#how-it-decides) · [Limitations](#limitations)
 
 **Live on [Gno.land mainnet](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5) and the [Onyx testnet](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5).**
-Three jobs ran on mainnet on Dec 17 2026 with real GNOT: 10 payment decisions, 5 of them refusals, each with its
-[transaction](#live-proof-three-jobs-on-mainnet). Onyx carries the longer history: seven jobs, the hosted shop, an AI
+Four jobs ran on mainnet on Dec 17 2026 with real GNOT: 13 payment decisions, 6 of them refusals. Three were
+scripted, each step with its [transaction](#live-proof-three-jobs-on-mainnet); [job 4](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/4), in the demo video, was
+run from Adena. Onyx carries the longer history: seven jobs, the hosted shop, an AI
 agent buying from it, and owner actions signed in Adena. All of it is our own runs. Built for
 [Gnome Tavern](https://dorahacks.io/).
 
@@ -65,45 +66,44 @@ agent use + helper limits ≤  the agent's own limit
 ## Demo video
 
 
-https://github.com/user-attachments/assets/6835c774-e4a1-47ed-a7cd-00fa483a71d9
-
-
-<p align="center"><a href="https://youtu.be/Dg0jnjrz9m0"><img src="https://img.youtube.com/vi/Dg0jnjrz9m0/maxresdefault.jpg" alt="Tamias demo video: an owner sets the rules, an agent buys, a helper is refused, a large purchase is approved, the job is closed" width="640"></a></p>
+<p align="center"><a href="https://youtu.be/XhIVLR_0HrQ"><img src="https://img.youtube.com/vi/XhIVLR_0HrQ/maxresdefault.jpg" alt="Tamias demo video: an owner sets the rules, an agent buys, a helper is refused, a large purchase is approved, the job is closed" width="640"></a></p>
 
 | Time | Scene |
 |---|---|
-| [0:10](https://youtu.be/Dg0jnjrz9m0?t=10) | The problem: three agents, one shared wallet |
-| [0:38](https://youtu.be/Dg0jnjrz9m0?t=38) | Open a job with 2 GNOT, sign in Adena, fund it, add the agent and the shop |
-| [0:55](https://youtu.be/Dg0jnjrz9m0?t=55) | The agent buys from the shop and is paid |
-| [1:04](https://youtu.be/Dg0jnjrz9m0?t=64) | A helper asks for more than its share and is refused, on-chain |
-| [1:16](https://youtu.be/Dg0jnjrz9m0?t=76) | A 0.6 GNOT purchase waits for the owner, who approves it |
-| [1:24](https://youtu.be/Dg0jnjrz9m0?t=84) | The owner closes the job: 2 GNOT in, 0.7 spent, 1.3 refunded |
-| [1:35](https://youtu.be/Dg0jnjrz9m0?t=95) | How it works |
+| [0:00](https://youtu.be/XhIVLR_0HrQ?t=0) | The problem: agents sharing a budget overspend it |
+| [0:23](https://youtu.be/XhIVLR_0HrQ?t=23) | The fix: the realm holds the money and asks twelve questions |
+| [0:38](https://youtu.be/XhIVLR_0HrQ?t=38) | Open a job with 1 GNOT, approval above 0.5, sign in Adena |
+| [0:48](https://youtu.be/XhIVLR_0HrQ?t=48) | Fund it, add the agent and the shop |
+| [0:59](https://youtu.be/XhIVLR_0HrQ?t=59) | The AI agent buys a joke and is paid |
+| [1:13](https://youtu.be/XhIVLR_0HrQ?t=73) | A helper asks for more than its share and is refused, on-chain |
+| [1:28](https://youtu.be/XhIVLR_0HrQ?t=88) | A 0.6 GNOT purchase waits for the owner, who approves it |
+| [1:44](https://youtu.be/XhIVLR_0HrQ?t=104) | The owner closes the job: 1 GNOT in, 0.7 spent, 0.3 refunded |
 
-The footage is real. It was recorded on the **Onyx testnet**, against the same v5 source that now runs on mainnet, with
-[job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) as the job. It is
-closed now, so you can open its page and check the numbers. The voice is text-to-speech and the screen recording is sped up in
-places, marked on screen.
+The footage is real. It was recorded on **Gno.land mainnet** with real GNOT, with [job 4](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/4) as the job. It is
+closed now, so you can open its page and check the numbers. The voice is text-to-speech and parts of the screen
+recording are sped up. The job's steps are a screen recording; the scrolls of the home page and gnoweb were captured
+from the live pages and framed in the same browser window.
 
 ## Judge in 60 seconds
 
 The v5 realm, built from this repo's source, is live on both chains.
 
-**On mainnet** ([realm](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)), three jobs show its work:
+**On mainnet** ([realm](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)), four jobs show its work:
 - [Job 1, Tavern restock](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/1): two payments, one repeated request that paid nothing, then closed with 0.7 GNOT refunded.
 - [Job 2, Research sprint](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/2): four refusals for four different reasons, then closed with its whole deposit refunded.
 - [Job 3, Market watch](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/3): a payment held and approved by the owner, a refusal, and one payment still waiting for the owner.
+- [Job 4, restock](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/4) is the job in the [demo video](#demo-video), signed from Adena: a Gemini-driven agent bought a joke, a helper was refused, a 0.6 payment was approved. It is closed: 1 GNOT in, 0.7 spent, 0.3 refunded.
 
 **On the Onyx testnet** ([realm](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5)):
 - [Job 1](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/1) is the [Onyx live proof](#live-proof-on-the-onyx-testnet). It ran every demo scene and is now closed and refunded.
-- [Job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) is the job in the [demo video](#demo-video), signed from Adena. It is closed: 2 GNOT in, 0.7 spent, 1.3 refunded.
+- [Job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) is a second job signed from Adena end to end. It is closed: 2 GNOT in, 0.7 spent, 1.3 refunded.
 - [Job 2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/2) is a realistic job that is still open. A Gemini-driven agent bought from the Tavern Shop there. A 1.2 GNOT payment was held for the owner; its approval window closed on Dec 5, so it can no longer be approved.
 
 These are real chain state, rendered by gnoweb, not snapshots.
 
 **Web app:** [tamias-gno.vercel.app](https://tamias-gno.vercel.app) reads either chain straight from its RPC in your
 browser, with a **mainnet / testnet** switch in the header (mainnet by default). Owner actions are signed in Adena; on
-mainnet the three jobs above were signed with `gnokey`. **Tavern Shop**, the demo seller, runs on Onyx:
+mainnet, jobs 1 to 3 were signed with `gnokey` and job 4 in Adena. **Tavern Shop**, the demo seller, runs on Onyx:
 [tamias-gno.vercel.app/shop?net=onyx](https://tamias-gno.vercel.app/shop?net=onyx). Take an offer, pay it from your own
 job (Adena, or the shown `gnokey` command), and the item unlocks only once the chain shows `PAID`. Its API
 ([tamias-tavern-shop.onrender.com](https://tamias-tavern-shop.onrender.com/catalog)) is on Render's free plan, so the
@@ -115,14 +115,14 @@ first request after it has been idle takes about a minute.
 | Rules checked on every payment | 12, in a fixed order; the first failure is the reason |
 | Mainnet proof | 31 transactions from one script (29 realm calls, 2 transfers to fund keys), each with its hash in [docs/MAINNET-LOG.md](docs/MAINNET-LOG.md) |
 | Demo scenes proven on Onyx v5 | 14 transactions, each with its hash, in [docs/ONYX-LOG.md](docs/ONYX-LOG.md) |
-| Who has paid through it | on mainnet, our agent and helper keys, run by script; on Onyx also a Gemini-driven agent buying from the hosted shop (v4, v5) and an MCP agent via gnomcp (v3) |
+| Who has paid through it | on mainnet, our agent and helper keys: run by script, and a Gemini-driven agent in job 4; on Onyx also a Gemini-driven agent buying from the hosted shop (v4, v5) and an MCP agent via gnomcp (v3) |
 | Admin or upgrade keys | none |
 
 **Usage so far**, read from each realm's own home page (`:`) on Dec 17 2026. All of it is our own runs:
 
 | Chain | Jobs | Agent seats | Decisions recorded | Refused | GNOT paid to payees | Realm holds / owes |
 |---|---|---|---|---|---|---|
-| Mainnet | 3 | 4 | 10 | 5 | 0.9 | 0.4 GNOT / 0.4 GNOT (solvent) |
+| Mainnet | 4 | 6 | 13 | 6 | 1.6 | 0.4 GNOT / 0.4 GNOT (solvent) |
 | Onyx testnet | 7 | 8 | 21 | 9 | 4 | 2.1 GNOT / 2.1 GNOT (solvent) |
 
 The numbers change as people use it. After running the shell function below, `q vm/qrender "$R:"` prints them live.
@@ -354,9 +354,9 @@ Every row is a real transaction from the v5 run of `scripts/live-proof.sh` on De
 | **The owner paused the job, and the agent's next payment was refused** | `DENIED` `JOB_NOT_ACTIVE` | `H9uIBwbnxIjrZbSrSJ5LRjzOoq2SdQjXzAu3LyB+hys=` · `XzMHsI+6cBm7Uzdz7W+1ntcAw/oY/4n/aaREjEzTfE0=` |
 | **The owner closed the job**: the unspent 1.2 GNOT went back to the owner (spent 0.8) | refunded | `pfrFDLTOd6s1LDggy4Hb1qJxIYLFXjZ4+cAJHqOVDPg=` |
 | **A Gemini-driven agent bought a joke (0.1) and a rumour (0.25) from the hosted shop on job 2**, then asked for the 0.6 report and was refused; it reported the refusal | `PAID` ×2, `DENIED` `AGENT_LIMIT_EXCEEDED` | [job 2](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/2) |
-| **A closed job, signed from Adena end to end** (job 7: open, fund, agent and shop, a 0.1 buy, a refused helper, a held 0.6 approved, close): 2 GNOT in, 0.7 spent, 1.3 refunded | closed | [every transaction](#job-7-the-demo-videos-job-transaction-by-transaction) · [job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) |
+| **A closed job, signed from Adena end to end** (job 7: open, fund, agent and shop, a 0.1 buy, a refused helper, a held 0.6 approved, close): 2 GNOT in, 0.7 spent, 1.3 refunded | closed | [every transaction](#job-7-signed-from-adena-transaction-by-transaction) · [job 7](https://onyx.testnets.gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/7) |
 
-### Job 7: the demo video's job, transaction by transaction
+### Job 7: signed from Adena, transaction by transaction
 
 Recorded on Dec 15 2026 (10:35 to 10:47 UTC) against v5. The owner steps were signed in Adena, and the agent's steps were
 signed with `gnokey` by the agent's key. Each link is the Onyx RPC's own record of the transaction (height, gas,
@@ -653,8 +653,9 @@ what it owes after their payment sequences (24 such checks), and the newer guard
 
 ## What is staged and what is real
 
-- **Staged on mainnet:** all three jobs were run by [scripts/live-mainnet-jobs.sh](scripts/live-mainnet-jobs.sh) with our
-  own keys, and the refusals were triggered on purpose.
+- **Staged on mainnet:** jobs 1 to 3 were run by [scripts/live-mainnet-jobs.sh](scripts/live-mainnet-jobs.sh) with our
+  own keys, and the refusals were triggered on purpose. [Job 4](https://gno.land/r/g1n8f297w44ej6n60g39kvrqzt6xmxz6a60ut97j/tamias/v5:job/4), the demo video's, was opened, funded, approved
+  and closed from Adena; its agent's steps were run by our scripts, the refusal on purpose.
 - **Staged on Onyx:** job 1 (on v4 and again on v5) was run by [scripts/live-proof.sh](scripts/live-proof.sh) and job 2 was opened by
   [scripts/live-seed.sh](scripts/live-seed.sh), and their refusals were triggered on purpose: a helper asks beyond
   its 0.1 GNOT limit, a 2 GNOT payment meets a 1.5 GNOT cap, 0.1 GNOT goes to an unlisted payee, and a payment is sent
@@ -732,8 +733,9 @@ reject) are signed in the Adena wallet; the site never holds a key.
 | `/shop` | The Tavern Shop (on the testnet side of the switch): take an offer, check it against your job, pay it in Adena or with the shown `gnokey` command, and collect once the receipt reads `PAID` |
 
 Old `/job/...` links still work. Adena signing is built from the realm's exported signatures and unit-tested for the
-exact message it sends. It has also been run against a real Adena extension on Onyx: the [demo video](#demo-video)'s job 7 was
-opened, funded, given its agent and shop, approved and closed from it. It has not yet signed anything on mainnet.
+exact message it sends. It has also been run against a real Adena extension on Onyx: job 7 was
+opened, funded, given its agent and shop, approved and closed from it. On mainnet, job 4 in the
+[demo video](#demo-video) was signed the same way.
 
 The **mainnet / testnet** switch in the header picks the chain, and a link can name it with `?net=onyx` or
 `?net=mainnet`. The choice lasts for the browser tab. A build that sets `VITE_TAMIAS_RPC` or `VITE_TAMIAS_CHAIN_ID`
@@ -744,8 +746,8 @@ older deployments such as v3. A test reads `gno/p/policy/policy.gno` and fails i
 
 ## Limitations
 
-- **Mainnet history is our own.** The three mainnet jobs were run by our script with our keys. The hosted shop, the
-  Gemini-driven agent and the Adena signing run were on the Onyx testnet only.
+- **Mainnet history is our own.** All four mainnet jobs were run with our keys. The hosted shop is on the Onyx testnet
+  only; job 4's purchase used a copy of it run on our own machine.
 - **Records cost GNOT on mainnet.** Each stored decision locked 0.4 to 0.7 GNOT of its caller's key as a storage
   deposit.
 - **GNOT only.** GRC20 tokens and other denominations are refused.
@@ -797,7 +799,7 @@ scripts/
   deploy-onyx.sh     deploys a package to Onyx (needs a funded key)
   deploy-mainnet.sh  deploys to mainnet; the maintainer runs it by hand
   deploy-render.mjs  deploys the Tavern Shop to Render (needs a Render key in .env)
-  live-*.sh / .mjs   live runs: the three mainnet jobs, and on Onyx the proof of every scene,
+  live-*.sh / .mjs   live runs: the scripted mainnet jobs, and on Onyx the proof of every scene,
                      seeding, smoke test, pay, shop purchase, making a testnet key
 docs/                API_NOTES, MAINNET-LOG, ONYX-LOG, LIMITATIONS, THREAT_MODEL, SECURITY
 ```

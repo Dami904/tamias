@@ -11,7 +11,7 @@ export const catalog: Item[] = [
   },
   {
     sku: "rumour",
-    name: "Today's rumour from the Onyx docks",
+    name: "Today's rumour from the docks",
     price: 250_000n,
     content:
       "Word is that every refusal on this chain is written down, reason and all. Nobody can say it never happened.",
